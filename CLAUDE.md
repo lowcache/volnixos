@@ -118,6 +118,15 @@ Host side of the Galaxy S26 Ultra MCP integration, `nixos/phone-agent/` (`phone-
 * Phone display (`enableDisplay`, `display.nix`): user unit `phone-display` runs `scrcpy --new-display` (DeX on One UI 8+) while the phone is on USB and `HDMI-A-1` is connected; the niri window rule (title `phone-display`) in `dots/niri/config.kdl` puts it fullscreen there. Unplug ends it. `displayArgs` swaps the window manager (`--no-vd-system-decorations --start-app=<pkg>`).
 * adb TCP 5555 on the phone stays open deliberately (phone-agent; Shizuku is the self-reinitialising Shevery fork, the Automate persistence script is retired); do not "clean it up".
 
+## iPhone (`iphone-control`)
+
+`vol.iphone-control.enable` drives a USB-connected iPhone (iPhone 18 Pro, iOS 27+: native accessibility/HID control, nothing installed on the phone, no Apple ID). Separate from phone-agent (Android). Upstream github.com/derrors/iphone-control, built from the release tag in `pkgs/iphone-control/` (overlay name `iphone-control`).
+
+* `nixos/modules/iphone-control.nix`: `services.usbmuxd`, persisted pair records `/var/lib/lockdown`.
+* `home/iphone-control.nix`: user unit `iphone-control.service` (`iphone-control daemon`, adapted from upstream's deb unit); persists `~/.local/share/iphone-control` and `~/.config/iphone-control` (its `env` settings file).
+* MCP: `iphone` backend in `gateway.yaml` (`iphone-control mcp`, stdio client of the daemon).
+* First run: `iphone-control` setup guide; skip its service-install and Claude/Codex-registration steps (the unit is declared; registration would pin a store path in `~/.claude.json`). Never `iphone-control update`: bump `version` + `src.hash` + `cargoHash`. Diagnose with `iphone-control doctor`.
+
 ## nodecode
 
 `nodecode` is `pkgs/nodecode/` (overlay name `nodecode`), not `pkgs.llm-agents.nodecode`, whose run-from-source wrapper lacks the required `nodecode-context` cell. It reproduces upstream's `just release` layout under `$out/lib/nodecode/` (binary + `src/{src,cells,fasl}` + `resources/`); `bin/nodecode` is a symlink, not a wrapper, because the binary finds `src/` beside its resolved path and bakes that path into gateway units.

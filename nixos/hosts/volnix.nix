@@ -20,6 +20,7 @@
 
   vol = {
     anon-mode.enable = true;
+    iphone-control.enable = true;
 
     # Cabled to the Panhandler → the Wi-Fi radio serves the Roku/phones (RTL8852BE, AP-capable).
     travel-bubble = {

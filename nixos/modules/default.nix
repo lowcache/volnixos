@@ -4,6 +4,7 @@
   imports = [
     ./anonymous-mode
     ./ai-stack.nix
+    ./iphone-control.nix
     ./audio.nix
     ./backup.nix
     ./boot.nix

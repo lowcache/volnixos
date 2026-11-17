@@ -207,6 +207,7 @@
           claude-code-tweaked
           gd-drive
           nodecode
+          iphone-control
           ;
       };
 

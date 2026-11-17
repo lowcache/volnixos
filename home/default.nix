@@ -55,6 +55,7 @@ in
     ./scripts.nix
     ./ci-poll.nix
     ./mcp-gateway.nix
+    ./iphone-control.nix
     ./thunderbird-bridge.nix
     ./wiki-sync.nix
     ./2nd-brain.nix
