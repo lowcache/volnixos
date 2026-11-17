@@ -124,7 +124,7 @@ Host side of the Galaxy S26 Ultra MCP integration, `nixos/phone-agent/` (`phone-
 
 * `nixos/modules/iphone-control.nix`: `services.usbmuxd`, persisted pair records `/var/lib/lockdown`.
 * `home/iphone-control.nix`: user unit `iphone-control.service` (`iphone-control daemon`, adapted from upstream's deb unit); persists `~/.local/share/iphone-control` and `~/.config/iphone-control` (its `env` settings file).
-* MCP: `iphone` backend in `gateway.yaml` (`iphone-control mcp`, stdio client of the daemon).
+* MCP: `iphone` backend in `gateway.yaml` (`iphone-control mcp`, stdio client of the daemon). Gateway backends get only HOME/PATH/TMPDIR, so the entry sets `ICTL_SOCKET=${XDG_RUNTIME_DIR}/iphone-control/ctl.sock`; without it the client looks under the data dir.
 * First run: `iphone-control` setup guide; skip its service-install and Claude/Codex-registration steps (the unit is declared; registration would pin a store path in `~/.claude.json`). Never `iphone-control update`: bump `version` + `src.hash` + `cargoHash`. Diagnose with `iphone-control doctor`.
 
 ## nodecode
