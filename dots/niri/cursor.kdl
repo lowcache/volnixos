@@ -1,9 +1,9 @@
 // Managed by the Noctalia cursor plugin - edits here are overwritten.
 cursor {
-    xcursor-theme "CDot"
-    xcursor-size 24
+    xcursor-theme "dotclick"
+    xcursor-size 48
 }
 environment {
-    XCURSOR_THEME "CDot"
-    XCURSOR_SIZE "24"
+    XCURSOR_THEME "dotclick"
+    XCURSOR_SIZE "48"
 }

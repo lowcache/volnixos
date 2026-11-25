@@ -59,7 +59,7 @@ active_tab_font_style   bold
 
 
 # BEGIN_KITTY_FONTS
-font_family      family="Droid Sans Mono Slashed for Powerline"
+font_family      family="Best Choice Demo"
 bold_font        auto
 italic_font      auto
 bold_italic_font auto
