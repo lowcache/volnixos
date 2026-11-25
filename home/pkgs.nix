@@ -101,6 +101,7 @@
           vial
           restic-browser
           tor-browser
+          feather
           mullvad-browser
           nemo-with-extensions
           thunar

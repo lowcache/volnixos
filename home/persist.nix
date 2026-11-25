@@ -157,6 +157,7 @@ in
           home-dirs = [
             # Sole dev tree: lowcache/ (own repos), infernalbits/, ORGs/, stash/.
             "Code"
+            "Monero"
             "Documents"
             "Downloads"
             "Pictures"
