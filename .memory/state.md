@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS
-last_updated: 2026-11-15
+last_updated: 2026-11-23
 status: active
 ---
 
@@ -314,3 +314,22 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 - Each run reads `/var/lib/NetworkManager/dnsmasq-wlp4s0.leases` and `ip -j neigh`, then POSTs JSON to the Pi. DynamicUser; IPAddressAllow restricted to tailnet.
 - Why: bubble clients are masqueraded behind enp3s0, so the Pi cannot enumerate them. The Pi accepts reports only from volnix tailnet IPs.
 - Commit 3df1b3a. Gate exit 0; build adds exactly 3 units. Not switched as of 2026-11-16 ~01:45 UTC (user runs `make switch`).
+## 30. iphone-control — vol.iphone-control Package (2026-11-17)
+
+- Package: `pkgs/iphone-control` (github.com/derrors/iphone-control v0.2.7, buildRustPackage from source; no fork). Exposed as `vol.iphone-control`.
+- Build: nativeCheckInputs include `cacert` (reqwest loads system roots) and `bashInteractive` (completion test uses `complete` builtin). Completions generated with `IPHONE_CONTROL_LANG=en` (unset defaults to Chinese).
+- Install: package-managed; `service install` detects the declared unit via `systemctl --user cat`; `update` refuses non-installer binary ("Development build").
+- Persistence: `/var/lib/lockdown` persisted as plain path (usbmuxd chowns/chmods it to 02775 usbmux at every start). The daemon's logs dir is also a persistence bind mount; on the first switch that creates it the daemon must be restarted once (see mistakes.md 2026-11-17).
+- MCP: gateway backend `iphone` runs `iphone-control mcp`, defined in persisted `~/.config/mcp-gateway/gateway.yaml` (backup `gateway.yaml.bak.pre-iphone-control-20261117`). The backend declares `env: ICTL_SOCKET: "${XDG_RUNTIME_DIR}/iphone-control/ctl.sock"` because mcp-gateway passes backends only HOME/PATH/TMPDIR. Claude/Codex registration not used (would write /nix/store exe path into `~/.claude.json`).
+- Target device: iPhone 18 Pro, iOS 27+ native route (no Apple ID / WDA).
+- Status: switched 2026-11-17; daemon running. Gateway → mcp → daemon verified via `iphone_status` (no phone attached). Live phone test pending.
+## 31. noctalia-greeter — Login Greeter (2026-11-23, Default)
+
+* Login greeter is `services.displayManager.noctalia-greeter` (nixpkgs 1.7.0) in `nixos/modules/desktop.nix`. tuigreet and the trial specialisation are removed.
+* `services.displayManager.noctalia-greeter.settings`: `session.default = "niri-uwsm"` (`uwsm start niri.desktop`, session `wayland-wm@niri.desktop`), `user.default = lowcache`, `output.layout = "eDP-1:0,0; HDMI-A-1:1920,0"`.
+* Persists `/var/lib/noctalia-greeter` (greeter:greeter 0750). `passwordlessSyncUsers = [ lowcache ]`.
+* Remembered session/user state lives in `/var/lib/noctalia-greeter/sync.toml` (upstream 1.7.0). Declaring greeter.toml does not clobber it; the nixpkgs "clobbered" warning predates this.
+* Trial (gen 379 specialisation) passed: greeter, niri-uwsm session, remembered choice, Noctalia theme sync. Trial defect: login-screen outputs reversed (HDMI left) because the greeter does not read niri's layout. Login-screen result under the promoted `output.layout` is unverified (todo.md).
+* Fallback: gen 379 `default` boot entry (tuigreet).
+* Greeter compositor is wlroots 0.20 and may open the NVIDIA card on AC. `WLR_DRM_DEVICES` cannot take `/dev/dri/by-path` names (colons); pinning requires a udev symlink.
+* Wikifixin: `2026-11-23-noctalia-greeter.md`.

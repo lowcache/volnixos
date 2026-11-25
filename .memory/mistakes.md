@@ -1,7 +1,7 @@
 ---
 type: mistakes
 project: Vol NixOS
-last_updated: 2026-11-14
+last_updated: 2026-11-23
 status: append-only
 ---
 
@@ -114,26 +114,6 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Prevention Rule:** If GTK/Electron file pickers or portal Settings fail with `AccessDenied` / `Unable to open /proc/<pid>/root`, do NOT chase portal backends, icons, or `GTK_USE_PORTAL`. Reproduce with `gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.portal.Settings.ReadAll '[]'`; if it errors, the app-id step is broken. Compare against `dbus-run-session -- <same call>`. If the daemon works and the live broker bus does not, set `services.dbus.implementation = "dbus"`.
 * **Rebuild caution:** Switching the dbus implementation restarts the message bus on `switch` and will tear down the running Wayland session (see Mistake #1). Apply via reboot, or run the rebuild detached (tmux / `systemd-run`).
 
-### 2026-10-23 — Failed Per-Connection LocalAPI Relay Instances Fail make switch (exit 4)
-* **Symptom:** `make switch` exited 4 after activation (generation 340). `systemctl --failed` listed `tailscale-vm-localapi@<n>-…-1001.service` instances.
-* **Root cause:** The switch restarted microvm@tailscale. The noctalia tailscale plugin polled during the outage. Each Accept=yes relay instance failed (notify.vsock missing, then no listener on port 1024) and stayed failed. switch-to-configuration counts failed units as failure.
-* **Prevention rule:** Set `unitConfig.CollectMode = "inactive-or-failed"` on socket-activated per-connection template units (`tailscale-vm-localapi@`) so failed instances unload. Errors remain in the journal.
-
-### 2026-11-03 — ripwire Gateway Backend Timeout — Bare CLI Entry
-* **Symptom:** gateway logged `Backend timeout: ripwire` after the ripwire backend was added.
-* **Root cause:** the gateway entry used bare `ripwire`, which is the CLI and exits instead of serving MCP.
-* **Prevention rule:** the gateway entry for ripwire must be `ripwire --mcp`. Never register a CLI binary as an MCP backend without confirming its MCP serve flag.
-
-### 2026-11-03 — Netdata Dashboard 404 — Default withCloudUi=false
-* **Symptom:** :19999 answered but every web page returned 404; only the API responded.
-* **Root cause:** nixpkgs `netdata` defaults `withCloudUi = false`, which disables the dashboard (cloud UI is NCUL1 unfree), so the build ships without pages.
-* **Prevention rule:** When enabling a web UI, set the package flag explicitly (`pkgs.netdata.override { withCloudUi = true; }`) and verify a UI page returns HTTP 200, not just that the port answers. The unfree override builds locally; expect no substitution.
-
-### 2026-11-11 — vol-bubble Boot Race: Dispatcher-Started Unit Failed Once, Not Retried
-* **Symptom:** After boot the laptop joined the hotel Wi-Fi ('Quality Suites') instead of broadcasting the bubble. `vol-bubble.service` failed 8 s after boot with 'nmcli connection up vol-bubble' returning 'No suitable device found'.
-* **Root cause:** enp3s0 leased from the Pi before wlp4s0 was ready, so the NM dispatcher started the unit too early. The unit had no Restart=, and the dispatcher fires only on enp3s0 up/dhcp4-change, so it stayed failed. NM then autoconnected wlp4s0 to the hotel profile.
-* **Prevention rule:** A unit started by an NM dispatcher event is one-shot. Give it its own retry policy (Restart=on-failure with a start-limit) and verify with a cold boot, not only a manual start.
-
 ### 2026-11-12 — HDMI-A-1 Invisible to niri After Battery Login (cardwire Block)
 * **Symptom:** HDMI-A-1 shows `connected` in sysfs but is absent from `niri msg outputs`.
 * **Root cause:** HDMI-A-1 is on the NVIDIA card (card1). Logging in on battery, cardwire's `battery_auto_switch` set Integrated and its eBPF/LSM block denied niri access to card1 (`tried to access GPU 1 (blocked by cardwire)`). niri/smithay enumerate DRM only at startup and on udev `add`. cardwire 0.12.3 emits only a D-Bus `Block` change on unblock, so the AC→Hybrid switch never surfaced card1.
@@ -153,3 +133,18 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Symptom:** CI failed with `Path 'pkgs/claude-code-tweaked/manifest-2.1.296.zst.json' does not exist in Git repository` from 0ab6a07 onward, while local `make check` passed.
 * **Root cause:** 0ab6a07 committed package.nix pinning the manifest, but the manifest file was only staged, not committed. Flakes read the git index, so local builds see the file and CI (clean checkout of HEAD) does not.
 * **Prevention rule:** When the index is ahead of HEAD, verify against the committed tree before pushing: `nix eval "git+file://$PWD?rev=$(git rev-parse HEAD)#<attr>.drvPath"`. Local `make check` alone is insufficient.
+
+### 2026-11-17 — iphone-control Logs Dir Hidden by Persistence Bind Mount on First Switch
+* **Symptom:** Daemon logged "写事件日志失败: No such file or directory" after the switch that introduced its persistence.
+* **Root cause:** The daemon started in the same switch that created its persistence bind mount, so the mount shadowed the logs/ directory it had already expected.
+* **Prevention rule:** After the first switch that adds a bind-mounted state path for a service, restart that unit once (`systemctl --user restart iphone-control`) and confirm its logs dir is writable.
+
+### 2026-11-17 — iphone-control Gateway Backend Needs Explicit ICTL_SOCKET
+* **Symptom:** The gateway `iphone` backend cannot rely on the default control socket under `XDG_RUNTIME_DIR`.
+* **Root cause:** mcp-gateway passes backends only HOME, PATH and TMPDIR, so XDG_RUNTIME_DIR is not inherited.
+* **Prevention rule:** Any gateway backend that needs a runtime socket must declare it in `env:` in `gateway.yaml`, e.g. `ICTL_SOCKET: "${XDG_RUNTIME_DIR}/iphone-control/ctl.sock"`.
+
+### 2026-11-23 — Hand-Linked Foreign Symlink in HM-Managed Path Aborted Activation
+* **Symptom:** Login with no dotfiles (bare Noctalia, niri default config). `home-manager-lowcache.service` failed at boot with "Existing file ... would be clobbered". Programs (niri, kitty, adb) created defaults on the tmpfs root in place of HM links; adb generated a fresh unauthorised `~/.android/adbkey` (phone showed `unauthorized`).
+* **Root cause:** At 02:39 the three `~/Documents/Brain/.obsidian/plugins/2nd-brain/{main.js,manifest.json,styles.css}` HM links were replaced by symlinks to a dev build in `/nix/store`. HM refuses foreign symlinks, so activation aborted and linked nothing. Unrelated to the noctalia-greeter specialisation booted at the same time.
+* **Prevention rule:** Never hand-link into a path HM manages. Ship plugin builds via push and `nix flake update brain`. Recovery: remove foreign links and generated defaults, run the unit's ExecStart as user (`hm-setup-env <home-manager-generation>`), then `adb kill-server` so adb reloads the persisted key.

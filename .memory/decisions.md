@@ -1,7 +1,7 @@
 ---
 type: decisions
 project: Vol NixOS
-last_updated: 2026-11-15
+last_updated: 2026-11-23
 status: active
 ---
 
@@ -664,3 +664,22 @@ This file catalogs the active, canonical design decisions and system configurati
 * **Decision:** volnix pushes bubble client inventory (dnsmasq leases + neighbor table) to the Pi every 30 s while `vol-bubble` runs. The Pi accepts reports only from volnix tailnet IPs.
 * **Why:** Bubble clients are masqueraded behind enp3s0, so the Pi cannot enumerate them from its side.
 * **Rules out:** Pi-side enumeration of bubble clients; accepting bubble reports from non-tailnet sources.
+## 68. iphone-control — Package-Managed Install, No Fork, Native iOS 27+ Route (2026-11-17)
+
+* **Decision:** Package `github.com/derrors/iphone-control` v0.2.7 from source via `pkgs/iphone-control` (buildRustPackage). Do not fork. Install via the Nix-declared unit; do not use `iphone-control update` (refuses non-installer binaries).
+* **Target:** iPhone 18 Pro on iOS 27+, native route (no Apple ID, no WebDriverAgent).
+* **MCP wiring:** Only via gateway backend `iphone` in `~/.config/mcp-gateway/gateway.yaml`. Rules out `iphone-control`'s setup-guide registration into `~/.claude.json` / Codex (embeds /nix/store exe path, goes stale on version bump).
+* **Rationale:** Upstream already leaves package-managed installs alone (`service install` detects the declared unit), so a fork is unnecessary.
+## 69. Devon-Systems Review — k3s, Flux, Comin, autoUpgrade Rejected for volnix (2026-11-23)
+
+* **Decision:** Do not adopt k3s, Flux, Comin, or `system.autoUpgrade` on volnix. Reviewed github.com/devon-systems/{johto,hoenn,kanto,wg-hoenn}; selected patterns only.
+* **Why:** Single host; RTD3 battery invariant; anon-mode routing; switches are manual (`make boot`).
+* **Rules out:** GitOps reconciliation controllers and unattended auto-upgrade timers that switch generations.
+* **Adopted patterns (tracked in todo.md):** noctalia-greeter trial, offsite restic copy, stale-backup nag, journald caps, net-gate nftables check, Renovate lockfile maintenance, deferred auditd exec trail.
+## 70. noctalia-greeter Promoted to Default Login Greeter (2026-11-23)
+
+* **Decision (2026-11-23, user):** noctalia-greeter replaces tuigreet as the default login greeter on volnix. The trial specialisation is removed.
+* **Why:** Trial on gen 379 passed (greeter, niri-uwsm session, remembered choice, Noctalia theme sync). Only defect was reversed outputs on the login screen, addressed by declaring `output.layout`.
+* **Config location:** `services.displayManager.noctalia-greeter.settings` in `nixos/modules/desktop.nix`.
+* **Rules out:** tuigreet as the default greeter, and a separate specialisation for the greeter.
+* **Fallback:** gen 379 `default` boot entry (tuigreet).

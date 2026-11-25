@@ -1,7 +1,7 @@
 ---
 type: todo
 project: Vol NixOS
-last_updated: 2026-11-15
+last_updated: 2026-11-23
 status: active
 ---
 
@@ -505,3 +505,22 @@ Plan: `docs/wikifixins/persist-storage-pool-migration.md`. Single LV, ext4 + LVM
 
 - [ ] Run `make switch` to activate `vol-bubble-report.{service,timer}` (commit 3df1b3a).
 - [ ] Verify the timer fires while `vol-bubble` is up and the Pi receives client JSON at `http://100.81.123.86:8080/api/bubble`.
+### iphone-control — Live Phone Test (2026-11-17)
+
+- [ ] Test native iOS 27+ route against the iPhone 18 Pro (USB/usbmuxd, `/var/lib/lockdown` pairing).
+### noctalia-greeter — Post-Promotion Verification (2026-11-23)
+
+Done (per inbox 2026-11-23): trial boot passed; promoted to default; tuigreet and specialisation removed; nixtastic volnixos profile updated (allnix-skills source, not reinstalled); wikifixin written.
+
+- [ ] Verify login-screen outputs match `output.layout` (HDMI-A-1 right of eDP-1). Trial defect was reversed outputs.
+- [ ] Verify dGPU `runtime_status` returns to suspended after login. If not, pin the card with a udev symlink (WLR_DRM_DEVICES cannot use by-path names).
+- [ ] Update root CLAUDE.md to reflect the greeter change (not yet recorded as done).
+
+### Devon-Systems Adoptions — Backlog (2026-11-23)
+
+- [ ] Offsite restic copy: second `services.restic.backups` job with `rclone:` repo, `rcloneConfigFile` from sops, `Persistent` timer, `RandomizedDelaySec`, skip on battery (`ConditionACPower`) and metered NM connections. Decide B2 (default; needs bucket and key) vs existing `gdrive` remote (rclone cannot persist refreshed tokens to a read-only file). First upload over hotel Wi-Fi needs babysitting. Pattern: johto `nix/hosts/nixos/olivine/k3s.nix`.
+- [ ] Stale-backup nag: user timer reading `/var/lib/vol-backup/last-success`, notify after N days (brain-check style). Current module only notifies on failure.
+- [ ] journald caps: `SystemMaxUse`, `MaxRetentionSec` (`/var/log` is persisted and uncapped).
+- [ ] Flake check for net-gate nftables ruleset, like johto `nix/check-monitoring.nix`. Unverified that `nft -c` works in the build sandbox; drop if not.
+- [ ] Renovate lockFileMaintenance (johto `renovate.json`): nightly flake.lock PR, automerge after required checks. Needs user to install GitHub app and set required checks; CI cannot run `checks.anon-jail`.
+- [ ] Deferred: auditd exec trail with `EXECVE`/`PROCTITLE` excluded (johto `nix/modules/default/services/audit.nix`); constant disk writes.
