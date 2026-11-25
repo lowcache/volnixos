@@ -171,7 +171,9 @@ batch() {
   for f in "${applied[@]}"; do
     printf '%s  %s\n' "$(sha256sum <"$SNAP/$f" | cut -d' ' -f1)" "$f"
   done >>"$WT/$LEDGER"
-  sort -k2 -u -o "$WT/$LEDGER" "$WT/$LEDGER"
+  # tac|sort -u|tac keeps the LAST line per filename (the just-appended hash);
+  # plain sort -u keeps the first and strands edited fixins as forever-pending.
+  tac "$WT/$LEDGER" | sort -k2 -u | tac >"$WT/$LEDGER.new" && mv "$WT/$LEDGER.new" "$WT/$LEDGER"
 
   local changed=1
   git -C "$WT" diff --quiet -- content && changed=
@@ -214,7 +216,7 @@ seed)
   shift
   [ "$(git -C "$WIKI_DIR" symbolic-ref --short -q HEAD)" = main ] || die "wiki must be on main to seed"
   if [ "$#" -eq 0 ]; then mapfile -t argv < <(fixins) && set -- "${argv[@]}"; fi
-  { ledger; for f in "$@"; do key "$f"; done; } | sort -k2 -u >"$WIKI_DIR/$LEDGER"
+  { ledger; for f in "$@"; do key "$f"; done; } | tac | sort -k2 -u | tac >"$WIKI_DIR/$LEDGER"
   git -C "$WIKI_DIR" add "$LEDGER"
   git -C "$WIKI_DIR" commit -q --no-gpg-sign -m "mark wikifixins applied: $*" -- "$LEDGER"
   exit 0
