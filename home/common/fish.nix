@@ -28,10 +28,12 @@
           alias ..='cd ..'
           alias ...='cd ../..'
           alias ....='cd ../../..'
+          alias flysign='rbw unlock && cd ~/Code/lowcache-git/thePanhandler && make unlock HOW=bitwarden && make up && make health'
 
           if command -v eza > /dev/null
-              set -g lo -axG@ --icons --group-directories-first --color=always --octal-permissions
+              set -g lo -axG@ --icons --group-directories-first --color=always --octal-permissions --short-nix --follow-symlinks 
               alias ls="eza $lo"
+              alias ld="ls -D"
               alias ll='ls -1l'
               alias lr='ls -R'
               alias lt='ls -T'
