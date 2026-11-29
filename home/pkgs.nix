@@ -103,14 +103,8 @@
           tor-browser
           feather
           mullvad-browser
+          code-cursor
           nemo-with-extensions
-          thunar
-          thunar-archive-plugin
-          thunar-volman
-          thunar-vcs-plugin
-          thunar-media-tags-plugin
-          thunar-shares-plugin
-          thunar-dropbox-plugin
         ];
         monoTypography = with pkgs; [
           material-symbols
@@ -205,6 +199,7 @@
           pkgs.llm-agents.opencode
           # Testrunners
           pkgs.llm-agents.freebuff
+          pkgs.llm-agents.muse-code
           pkgs.llm-agents.maki
           nodecode # pkgs/nodecode: release-style build; llm-agents one is broken
 
