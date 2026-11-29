@@ -94,3 +94,8 @@ nohup.out
 
 # omo agent session state
 .omo/
+
+# Stray pnpm run at the repo root (pnpm store lives at ~/Code/.pnpm-store)
+/node_modules/
+/package.json
+/pnpm-lock.yaml

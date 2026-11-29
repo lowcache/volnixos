@@ -15,7 +15,7 @@ Vol NixOS is a flake-based, impermanent NixOS workstation configuration.
 * Main configuration: `nixos/`
 * Home Manager: `home/`
 * Dotfiles: `dots/`
-* Agent/tooling scripts: `scripts/`
+* Agent/tooling scripts: packaged in `home/scripts.nix` (the old top-level `scripts/` is gone)
 * Documentation: `docs/`
 * Operations interface: root `Makefile`
 
@@ -136,7 +136,7 @@ Use the Makefile's SOPS targets where applicable:
 
 The repository contains a separate `aarch64-linux` Nix-on-Droid configuration.
 
-The laptop can evaluate its configuration but does not emulate/build the phone target. Use:
+The laptop has QEMU user-mode `aarch64-linux` emulation (`boot.binfmt.emulatedSystems` in `nixos/modules/nix-settings.nix`, for the Panhandler Pi image), so it *can* build the phone target, slowly; the workflow still evaluates and plans here and builds on the device. Use:
 
 * `make droid-check`
 * `make droid-plan`

@@ -15,7 +15,7 @@ Vol NixOS is a flake-based, impermanent NixOS workstation configuration.
 * Main configuration: `nixos/` Modules: `nixos/modules` Hardware: `nixos/hardware`
 * Home Manager: `home/`
 * Dotfiles: `dots/`
-* Agent/tooling scripts: `scripts/`
+* Agent/tooling scripts: packaged in `home/scripts.nix` (the old top-level `scripts/` is gone)
 * Wikifiles: any changes to the config that would affect the wiki get put into a markdown file in `docs/wikifixins`; `wiki-sync` applies and deploys them automatically (see below)
 * Documentation: All documentation has been moved to the wiki repo. See Wikifiles for future docs. 
 * Operations interface: root `Makefile`
@@ -82,6 +82,14 @@ Do not introduce persistent processes that continuously poll or hold `/dev/nvidi
 
 `HDMI-A-1` is wired to the dGPU (`card1`). `cardwired` blocks that card on battery, and niri only discovers cards at startup or on udev `add`, so `cardwire-drm-replay` (`nixos/modules/services.nix`) replays `add` whenever cardwired unblocks a GPU.
 
+## Kernel / memory
+
+`nixos/hardware/asus-ryzen-nvidia/kernel.nix` (CachyOS kernel) and `hardware-configuration.nix`.
+
+* Swap is zram (zstd, 50% of RAM, priority 5) in front of a 16 GB `/persist/swapfile`, with `vm.swappiness=180`. zswap is off (`zswap.enabled=0`): CachyOS builds it default-on, and in front of zram it compresses every page twice.
+* KSM is off (`hardware.ksm.enable = false` in `nixos/vms.nix`). microvm.nix defaults it on, but virtiofs guests run cloud-hypervisor with `shared=on`, which excludes `mergeable=on`; ksmd burned ~4% CPU merging nothing.
+* `processor.max_cstate=1` is a Ryzen hybrid-GPU stability workaround (C1 is the deepest idle state). It costs battery; only drop it with a stability test.
+
 ## Rebuild Safety
 
 Do not casually switch the live system from an interactive graphical session.
@@ -105,7 +113,9 @@ Terminal banner, tracked from the `rewrite/go-cockpit` branch while it is overha
 `claude` is `claude-code-tweaked` (`pkgs/claude-code-tweaked/`): nixpkgs `claude-code` with tweakcc (`pkgs/tweakcc/`, pnpm build) applied in `postInstall`. tweakcc's LIEF parser segfaults on autoPatchelf'd ELFs, so the patch must stay before fixup. Both are added by the local overlay `pkgs/default.nix` (new names, nothing overridden) and exposed as `packages.x86_64-linux.{tweakcc,claude-code-tweaked}`.
 
 * Config: `pkgs/claude-code-tweaked/tweakcc/` (`config.json` + only the `system-prompts/*.md` you edited, force-added; the rest are ignored and regenerated). Edit with `make tweakcc`, which runs the UI against a scratch unpatched binary, then rebuild.
-* Prompt data comes from tweakcc's own source (`data/prompts/prompts-<cc version>.json`), so a `claude-code` bump that tweakcc doesn't cover yet fails the build: bump `pkgs/tweakcc` (`src` + `pnpmDeps` hashes) alongside it.
+* Prompt data comes from tweakcc's own source (`data/prompts/prompts-<cc version>.json`), so a `claude-code` bump that tweakcc doesn't cover yet fails the build: bump `pkgs/tweakcc` (`src` + `pnpmDeps` hashes) alongside it. A version tweakcc's data doesn't reach can instead be vendored beside the manifest (`pkgs/claude-code-tweaked/prompts-<ver>.json`).
+* claude-code is pinned in `pkgs/claude-code-tweaked/` by a vendored manifest (`manifest-<ver>.zst.json`), currently 2.1.317.
+* `pkgs/tweakcc` tracks main (`0d87972ac`) past v4.4.0: v4.4.0 `--apply` OOMs the host (~11 GB) on claude-code ≥ 2.1.310 native binaries. Re-pin to the next release. Before a tweakcc bump, repro `--apply` under a memory cap (`systemd-run --user -p MemoryMax=…`), not in the daemon.
 * `droid/` still uses plain `claude-code`.
 
 ## Phone agent
@@ -231,7 +241,7 @@ Use the Makefile's SOPS targets where applicable:
 
 The repository contains a separate `aarch64-linux` Nix-on-Droid configuration.
 
-The laptop can evaluate its configuration but does not emulate/build the phone target. Use:
+The laptop has QEMU user-mode `aarch64-linux` emulation (`boot.binfmt.emulatedSystems` in `nixos/modules/nix-settings.nix`, for the Panhandler Pi image), so it *can* build the phone target, slowly; the workflow still evaluates and plans here and builds on the device. Use:
 
 * `make droid-check`
 * `make droid-plan`
