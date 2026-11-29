@@ -45,6 +45,10 @@ in
   };
 
   config = {
+    # microvm's host module defaults KSM on, but virtiofs guests run with
+    # shared=on, which rules out mergeable=on: ksmd scanned ~4% CPU, merged 0 pages.
+    hardware.ksm.enable = false;
+
     microvm.vms.tailscale = {
       autostart = true;
       config = {

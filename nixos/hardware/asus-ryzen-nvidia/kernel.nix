@@ -22,6 +22,8 @@
       # Disable deep C-states for lower wakeup latency (real-time audio, low-latency tasks).
       # Remove this line on battery-sensitive or power-limited hardware.
       "processor.max_cstate=1"
+      # CachyOS builds ZSWAP_DEFAULT_ON; in front of zram it compresses every page twice.
+      "zswap.enabled=0"
       #"pcie_port_pm=off"
     ];
     kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
