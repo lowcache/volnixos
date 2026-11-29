@@ -12,13 +12,14 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "tweakcc";
-  version = "4.4.0";
+  # main past v4.4.0 for the native-binary memory fix (c44c88c3c); v4.4.0 OOMs on claude-code >= 2.1.310.
+  version = "4.4.0-unstable-2026-11-25";
 
   src = fetchFromGitHub {
     owner = "Piebald-AI";
     repo = "tweakcc";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-Fduk3Gus8590s3HNg/M8VbuVadBQp2xmuQSK/NSB5vo=";
+    rev = "0d87972ac8a58bea313d9d55a2dbfb602636cf2d";
+    hash = "sha256-uQ/L3/C9AOaR6Hcmkc36MH9h0jzteivPYDq/PdfIBys=";
   };
 
   pnpmDeps = fetchPnpmDeps {
