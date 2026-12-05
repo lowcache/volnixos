@@ -1,7 +1,7 @@
 ---
 type: todo
 project: Vol NixOS
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 status: active
 ---
 
@@ -457,10 +457,13 @@ Plan: `docs/wikifixins/persist-storage-pool-migration.md`. Single LV, ext4 + LVM
 - [ ] User: prune/archive lowcache GitHub repos with no local clone via web UI.
 ### wiki-sync — First Live Drain Verification (2026-11-03)
 
+Progress 2026-11-24: drain of 2026-11-12-phone-display and 2026-11-17-iphone-control ran (wiki ff555a2, deployed, 40-URL verify OK); ledger seeded both at current hashes (wiki 9965789); `wiki-sync status` empty. Dedup fix ff94b2b reaches /etc/profiles only on next home-manager activation (user gate). Full drain gated on Phase 3 hardware tests.
+
 - [ ] Confirm the path unit fires on a new file in `docs/wikifixins` and the 90 s quiet window is honored.
 - [ ] Confirm the three pending fixins (`2026-11-02-code-tree.md`, `persist-storage-pool-migration.md`, `2026-11-03-wiki-sync.md`) are processed into `wiki-sync/<ts>` commits.
 - [ ] Confirm `make deploy` succeeds and wiki main fast-forwards with no push.
 - [ ] Confirm already-seeded fixins (through 2026-10-28) are skipped by the ledger.
+
 ### Netdata MCP and Gateway Restart — Verify New Backends (2026-11-03)
 
 - [ ] Restart gateway: `systemctl --user restart mcp-gateway`; confirm netdata and chrome-devtools connect (`gateway_list_servers`; tools_count 0 may be stale until tools are listed).
@@ -511,9 +514,11 @@ Plan: `docs/wikifixins/persist-storage-pool-migration.md`. Single LV, ext4 + LVM
 ### noctalia-greeter — Post-Promotion Verification (2026-11-23)
 
 Done (per inbox 2026-11-23): trial boot passed; promoted to default; tuigreet and specialisation removed; nixtastic volnixos profile updated (allnix-skills source, not reinstalled); wikifixin written.
+Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl-nixos-system-volnix-26.11.20261111.d4f25a3`, not activated.
 
-- [ ] Verify login-screen outputs match `output.layout` (HDMI-A-1 right of eDP-1). Trial defect was reversed outputs.
-- [ ] Verify dGPU `runtime_status` returns to suspended after login. If not, pin the card with a udev symlink (WLR_DRM_DEVICES cannot use by-path names).
+- [ ] Activate: `make boot` and reboot (user gate).
+- [ ] Verify login-screen outputs match `output.layout`. Connector check (2026-11-24): the layout names eDP-1 (NVIDIA card, disconnected); the internal panel is eDP-2 under the iGPU. If the internal output is skipped, use `eDP-2:0,0; HDMI-A-1:1920,0`.
+- [ ] Verify dGPU `runtime_status` returns to suspended after login with HDMI unplugged. If not, pin the card with a udev symlink (WLR_DRM_DEVICES cannot use by-path names).
 - [ ] Update root CLAUDE.md to reflect the greeter change (not yet recorded as done).
 
 ### Devon-Systems Adoptions — Backlog (2026-11-23)
@@ -524,3 +529,11 @@ Done (per inbox 2026-11-23): trial boot passed; promoted to default; tuigreet an
 - [ ] Flake check for net-gate nftables ruleset, like johto `nix/check-monitoring.nix`. Unverified that `nft -c` works in the build sandbox; drop if not.
 - [ ] Renovate lockFileMaintenance (johto `renovate.json`): nightly flake.lock PR, automerge after required checks. Needs user to install GitHub app and set required checks; CI cannot run `checks.anon-jail`.
 - [ ] Deferred: auditd exec trail with `EXECVE`/`PROCTITLE` excluded (johto `nix/modules/default/services/audit.nix`); constant disk writes.
+### Phase 0 Commits — Push Pending (2026-11-24 — USER AUTHORIZATION PENDING)
+
+- [ ] Push `main` to origin. Branch is ahead 7 and not pushed; user authorizes the push. Includes 1beebdc (greeter promotion) and ff94b2b (wiki-sync ledger fix).
+- Phase 0 gate passed: statix clean, nixfmt clean on touched files, config evaluates, toplevel builds. No switch or boot performed.
+
+### nixtastic volnixos Profile — Skill Source Drift (2026-11-24)
+
+- [ ] Update the allnix-skills `volnixos.md` source (not this repo): greetd/tuigreet is now noctalia-greeter; says no aarch64 binfmt, but binfmt is added to config (todo 2026-10-16) and not switched; stale ~/CodeRepo path.

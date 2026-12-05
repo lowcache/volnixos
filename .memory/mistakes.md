@@ -1,7 +1,7 @@
 ---
 type: mistakes
 project: Vol NixOS
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 status: append-only
 ---
 
@@ -114,11 +114,6 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Prevention Rule:** If GTK/Electron file pickers or portal Settings fail with `AccessDenied` / `Unable to open /proc/<pid>/root`, do NOT chase portal backends, icons, or `GTK_USE_PORTAL`. Reproduce with `gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.portal.Settings.ReadAll '[]'`; if it errors, the app-id step is broken. Compare against `dbus-run-session -- <same call>`. If the daemon works and the live broker bus does not, set `services.dbus.implementation = "dbus"`.
 * **Rebuild caution:** Switching the dbus implementation restarts the message bus on `switch` and will tear down the running Wayland session (see Mistake #1). Apply via reboot, or run the rebuild detached (tmux / `systemd-run`).
 
-### 2026-11-12 — HDMI-A-1 Invisible to niri After Battery Login (cardwire Block)
-* **Symptom:** HDMI-A-1 shows `connected` in sysfs but is absent from `niri msg outputs`.
-* **Root cause:** HDMI-A-1 is on the NVIDIA card (card1). Logging in on battery, cardwire's `battery_auto_switch` set Integrated and its eBPF/LSM block denied niri access to card1 (`tried to access GPU 1 (blocked by cardwire)`). niri/smithay enumerate DRM only at startup and on udev `add`. cardwire 0.12.3 emits only a D-Bus `Block` change on unblock, so the AC→Hybrid switch never surfaced card1.
-* **Prevention rule:** Any cardwire unblock must be followed by an explicit udev `add` for the affected card (handled by `cardwire-drm-replay`). Verify display output after AC/battery transitions, not only after login.
-
 ### 2026-11-13 — llm-agents nodecode Wrapper Broken: Missing Cells and SBCL argv
 * **Symptom:** `nodecode --help` dies as a C runtime option. The gateway cannot load the `nodecode-context` cell.
 * **Root cause:** `pkgs.llm-agents.nodecode`'s run-from-source wrapper never fetches the `nodecode-context` cell (nodecode-ai/cells) that `nodecode/bin` requires. It passes argv to SBCL without `--end-toplevel-options`. The vendored recipe carries the same bugs as upstream.
@@ -148,3 +143,13 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Symptom:** Login with no dotfiles (bare Noctalia, niri default config). `home-manager-lowcache.service` failed at boot with "Existing file ... would be clobbered". Programs (niri, kitty, adb) created defaults on the tmpfs root in place of HM links; adb generated a fresh unauthorised `~/.android/adbkey` (phone showed `unauthorized`).
 * **Root cause:** At 02:39 the three `~/Documents/Brain/.obsidian/plugins/2nd-brain/{main.js,manifest.json,styles.css}` HM links were replaced by symlinks to a dev build in `/nix/store`. HM refuses foreign symlinks, so activation aborted and linked nothing. Unrelated to the noctalia-greeter specialisation booted at the same time.
 * **Prevention rule:** Never hand-link into a path HM manages. Ship plugin builds via push and `nix flake update brain`. Recovery: remove foreign links and generated defaults, run the unit's ExecStart as user (`hm-setup-env <home-manager-generation>`), then `adb kill-server` so adb reloads the persisted key.
+
+### 2026-11-24 — wiki-sync Ledger Dedup Dropped Re-hashed Fixins
+* **Symptom:** `wiki-sync status` listed 2026-11-12-phone-display and 2026-11-17-iphone-control as pending after applied batches (wiki 5c9b603, ff555a2); every drain re-ran the agent on them.
+* **Root cause:** Ledger dedup `sort -k2 -u` keeps the first line per filename, discarding the newly appended hash for edited fixins.
+* **Prevention rule:** Dedup the ledger newest-wins with `tac | sort -k2 -u | tac`, in both the batch and seed paths. Fixed in ff94b2b; reaches /etc/profiles on next home-manager activation.
+
+### 2026-11-24 — nftables Syntax Check Cannot Run as a Flake Check
+* **Symptom:** `nft -c -f` on the net-gate ruleset fails with `netlink: cache initialization failed: Operation not permitted`, both unprivileged on the host and inside a nix sandbox runCommand.
+* **Root cause:** nft netlink cache initialization needs privileges that unprivileged shells and the Nix sandbox lack.
+* **Prevention rule:** Do not gate net-gate nftables syntax with `nft -c -f` in flake checks. Validate at activation time or in a NixOS VM test.

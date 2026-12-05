@@ -40,6 +40,10 @@ let
       secret = "tb_auth_token";
       wrap = pkgs.thunderbird-cli;
     };
+    HF_TOKEN = {
+      secret = "hf_token";
+      wrap = pkgs.huggingface-cli;
+    };
   };
 
   pathOf = s: config.sops.secrets.${s.secret}.path;

@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS
-last_updated: 2026-11-23
+last_updated: 2026-11-24
 status: active
 ---
 
@@ -260,9 +260,11 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 - Each pending batch runs `claude -p --model sonnet` in a wiki worktree on branch `wiki-sync/<ts>` (worktree root `~/Storage/tmp/wiki-sync`), then `make build`, local commit, `make deploy` (wrangler, sops `cloudflare_api_token`, verify), then fast-forward wiki main. Never pushes.
 - Wiki repo: `~/Code/lowcache/hugo.web/wiki.infernalcode`.
 - Agent sandbox: `--setting-sources project`, `--strict-mcp-config`, `dontAsk`, Edit/Write limited to `./content/**`, no Bash, Read denied on `/run`, `~/.ssh`, `~/.config`, `~/.claude`. The script re-checks that only `content/` changed.
-- Ledger seeded 2026-11-03 with every fixin through 2026-10-28.
+- Ledger seeded 2026-11-03 with every fixin through 2026-10-28. 2026-11-24: drain of 2026-11-12-phone-display and 2026-11-17-iphone-control ran (wiki ff555a2, deployed, 40-URL verify OK); both seeded at current hashes (wiki 9965789); `wiki-sync status` empty.
+- Ledger dedup is newest-wins (`tac | sort -k2 -u | tac`, repo commit ff94b2b). The installed script keeps the old dedup until the next home-manager activation (user gate).
 - Removed: `scripts/wikifixin-drift.py`, its PostToolUse hook in `.claude/settings.local.json`, and the wiki's `.drift-pending` queue.
-- Not yet drained at 2026-11-03: `2026-11-02-code-tree.md`, `persist-storage-pool-migration.md`, `2026-11-03-wiki-sync.md`.
+- Full drain of remaining fixins gated on Phase 3 hardware tests.
+
 ## 23. Netdata Monitoring Dashboard — Web UI Build (2026-11-03)
 
 - `monitoring.nix` (2026-10-29) runs Netdata on :19999.
@@ -326,9 +328,11 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 ## 31. noctalia-greeter — Login Greeter (2026-11-23, Default)
 
 * Login greeter is `services.displayManager.noctalia-greeter` (nixpkgs 1.7.0) in `nixos/modules/desktop.nix`. tuigreet and the trial specialisation are removed.
-* `services.displayManager.noctalia-greeter.settings`: `session.default = "niri-uwsm"` (`uwsm start niri.desktop`, session `wayland-wm@niri.desktop`), `user.default = lowcache`, `output.layout = "eDP-1:0,0; HDMI-A-1:1920,0"`.
+* `services.displayManager.noctalia-greeter.settings`: `session.default = "niri-uwsm"` (`uwsm start niri.desktop`, session `wayland-wm@niri.desktop`), `user.default = lowcache`, `output.layout = "eDP-1:0,0; HDMI-A-1:1920,0"` (commit 1beebdc).
+* Live DRM (2026-11-24): card1 = NVIDIA 0000:01:00.0 (eDP-1 disconnected; HDMI-A-1 connected/enabled). card2 = iGPU 0000:66:00.0 (eDP-2 connected/enabled, the internal panel niri drives). The declared layout names eDP-1, so the internal output may be skipped on the login screen. Unverified; candidate fix `eDP-2:0,0; HDMI-A-1:1920,0` is not applied.
+* Built, not activated: `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl-nixos-system-volnix-26.11.20261111.d4f25a3` (statix and nixfmt clean, config evaluates, toplevel builds). Activation is a user gate: `make boot`, then reboot.
 * Persists `/var/lib/noctalia-greeter` (greeter:greeter 0750). `passwordlessSyncUsers = [ lowcache ]`.
-* Remembered session/user state lives in `/var/lib/noctalia-greeter/sync.toml` (upstream 1.7.0). Declaring greeter.toml does not clobber it; the nixpkgs "clobbered" warning predates this.
+* Remembered session/user state lives in `/var/lib/noctalia-greeter/sync.toml` (upstream 1.7.0). Declaring greeter.toml does not clobber it; the nixpkgs warning about clobbering predates this.
 * Trial (gen 379 specialisation) passed: greeter, niri-uwsm session, remembered choice, Noctalia theme sync. Trial defect: login-screen outputs reversed (HDMI left) because the greeter does not read niri's layout. Login-screen result under the promoted `output.layout` is unverified (todo.md).
 * Fallback: gen 379 `default` boot entry (tuigreet).
 * Greeter compositor is wlroots 0.20 and may open the NVIDIA card on AC. `WLR_DRM_DEVICES` cannot take `/dev/dri/by-path` names (colons); pinning requires a udev symlink.

@@ -184,6 +184,7 @@
           mcp-server-filesystem
           ripwire
           open-websearch
+          huggingface-cli
           mcp-server-fetch
           thunderbird-cli-tools # tb, tb-bridge, tb-mcp (thunderbird-cli skill)
           llmfit

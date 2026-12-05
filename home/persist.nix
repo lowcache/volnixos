@@ -113,6 +113,8 @@ in
             ".config/gd"
             # Panhandler laptop agent: ph-unlock config and the quorum key share.
             ".config/panhandler"
+            # Muse-Code Configuration
+            ".config/muse"
           ];
           # Safety net for apps that hardcode ~/.cache and ignore XDG_CACHE_HOME.
           cache = [

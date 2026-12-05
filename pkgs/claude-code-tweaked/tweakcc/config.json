@@ -1,7 +1,7 @@
 {
-  "ccVersion": "2.1.317",
+  "ccVersion": "2.1.321",
   "ccInstallationPath": null,
-  "lastModified": "2026-11-29T10:36:35.630Z",
+  "lastModified": "2026-11-30T04:55:07.112Z",
   "changesApplied": false,
   "settings": {
     "themes": [
@@ -863,35 +863,23 @@
       ]
     },
     "thinkingStyle": {
-      "updateInterval": 75,
+      "updateInterval": 100,
       "phases": [
-        "[010010]",
-        "[001100]",
-        "[100101]",
-        "[111010]",
-        "[111101]",
-        "[010111]",
-        "[101011]",
-        "[111000]",
-        "[110011]",
-        "[110101]",
-        "[101001]",
-        "[110110]",
-        "[101101]",
-        "[111111]",
-        "aaaa    ",
-        "aaa     "
+        "■",
+        "□",
+        "▪",
+        "▫"
       ],
       "reverseMirror": false
     },
     "userMessageDisplay": {
-      "format": " ||: {}",
+      "format": ": {}",
       "styling": [
         "bold"
       ],
       "foregroundColor": "default",
       "backgroundColor": "default",
-      "borderStyle": "none",
+      "borderStyle": "classic",
       "borderColor": "rgb(255,255,255)",
       "paddingX": 0,
       "paddingY": 0,
@@ -943,7 +931,11 @@
         "enabled": true,
         "stepMs": 225,
         "width": null
-      }
+      },
+      "tmuxGraphicsPassthrough": false,
+      "skipTrustDialog": false,
+      "skipDevChannelsDialog": false,
+      "keepPatchedBinaryOnUpdate": true
     },
     "toolsets": [
       {
