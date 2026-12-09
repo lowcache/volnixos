@@ -20,7 +20,6 @@ let
     # Expanded by .claude/.mcp.json and OmO's mcp.json; claude is self-installed
     # in ~/.local/bin, ahead of anything a Nix wrapper could put on PATH.
     PHONE_AGENT_TOKEN.secret = "phone_agent_token";
-    CLAUDE_CODE_OAUTH_TOKEN.secret = "claude_code_oauth_token";
     GH_TOKEN = {
       secret = "gh_token";
       wrap = pkgs.gh;
@@ -97,10 +96,14 @@ in
       #   Makefiles set it for that one command (its OAuth login would not
       #   survive the tmpfs root).
       # - twine_api_key: memd's release.sh reads TWINE_API_KEY_FILE.
+      # - claude_code_oauth_token: headless Claude Code; a caller loads it into the one
+      #   process that needs it (e.g. rubberbandbox's cleanroom/claude_mount_run.sh reads
+      #   CLAUDE_CODE_OAUTH_TOKEN_FILE). Exported globally it reached every agent tool.
       buttondown_api_key_hotelevangelism.owner = username;
       buttondown_api_key_volatiletestimony.owner = username;
       cloudflare_api_token.owner = username;
       twine_api_key.owner = username;
+      claude_code_oauth_token.owner = username;
       apify_api_key.owner = username;
       gsc_service_account.owner = username;
     };
