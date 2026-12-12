@@ -58,6 +58,10 @@
           email = "drawpdeadredd@gmail.com";
         };
         init.defaultBranch = "main";
+        # Refuse to operate on corrupt objects rather than propagating them.
+        transfer.fsckObjects = true;
+        fetch.fsckObjects = true;
+        receive.fsckObjects = true;
         # gh supplies the credential for github.com pushes. The generated
         # ~/.config/git/config is a read-only Nix-store symlink, so
         # `gh auth setup-git` can't write it at runtime — declare the helper

@@ -83,6 +83,12 @@
     };
 
     functions = {
+      fish_should_add_to_history = ''
+        # Defining this replaces fish's default, so keep its leading-space rule.
+        string match -qr '^\s' -- $argv; and return 1
+        string match -qir '(password|passwd|secret|token|api[_-]?key|bearer|authorization)\s*[=:]|--(password|token|secret)[= ]' -- $argv; and return 1
+        return 0
+      '';
       colorhex = {
         description = "Colorize hex color codes in input text";
         body = ''

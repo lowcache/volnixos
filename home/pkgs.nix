@@ -1,5 +1,28 @@
 { pkgs, lib, ... }: {
 
+  # npm release-age cooldown: only install versions published 3+ days ago.
+  # Workstation-only: home/common is shared with Nix-on-Droid, where nodejs
+  # is deliberately absent. package = null so no second nodejs is installed
+  # (nodejs is already in home.packages below); prefix keeps the fish.nix
+  # ~/.local/share/npm-global PATH entry resolving.
+  programs.npm = {
+    enable = true;
+    package = null;
+    settings = {
+      prefix = "\${HOME}/.local/share/npm-global";
+      "min-release-age" = 3;
+    };
+  };
+
+  # pnpm release-age cooldown, same 3-day window in minutes (4320).
+  # pnpm 12 (corepack) reads its global config from
+  # $XDG_CONFIG_HOME/pnpm/config.yaml; key verified with
+  # `XDG_CONFIG_HOME=<scratch> corepack pnpm config set
+  # --location=global minimum-release-age 4320`.
+  xdg.configFile."pnpm/config.yaml".text = ''
+    minimumReleaseAge: 4320
+  '';
+
   home = {
     packages =
       let

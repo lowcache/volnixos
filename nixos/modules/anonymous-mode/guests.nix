@@ -246,7 +246,9 @@ in
           # the trust boundary; drop it if the guest never needs one.
           sops = {
             defaultSopsFile = ../../vm-secrets.yaml;
-            age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+            # PQ identity from the same share (net-gate-ssh-key mints it).
+            age.keyFile = "/etc/ssh/age-pq.key";
+            age.sshKeyPaths = [ ];
           };
 
           environment.systemPackages = [ pkgs.ssh-to-age ];
@@ -427,6 +429,9 @@ in
           key=/persist/var/lib/net-gate-ssh/ssh_host_ed25519_key
           [ -e "$key" ] || ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -C net-gate -f "$key"
           echo "net-gate age recipient: $(${pkgs.ssh-to-age}/bin/ssh-to-age < "$key.pub")"
+          pq=/persist/var/lib/net-gate-ssh/age-pq.key
+          [ -e "$pq" ] || ${pkgs.age}/bin/age-keygen -pq -o "$pq" 2>/dev/null
+          echo "net-gate PQ age recipient: $(${pkgs.age}/bin/age-keygen -y "$pq")"
         '';
       };
 

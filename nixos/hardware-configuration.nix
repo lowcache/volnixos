@@ -39,20 +39,31 @@
         "defaults"
         "size=4G"
         "mode=755"
+        "nosuid"
+        "nodev"
       ];
     };
     "/boot" = {
       device = "/dev/disk/by-label/BOOT";
       fsType = "vfat";
       # The ESP holds the systemd-boot random seed; keep it root-only.
-      options = [ "umask=0077" ];
+      options = [
+        "umask=0077"
+        "nosuid"
+        "nodev"
+        "noexec"
+      ];
     };
     "/nix" = {
       device = "/dev/disk/by-label/NIX";
       fsType = "ext4";
+      options = [
+        "nosuid"
+        "nodev"
+      ];
     };
     # BOOT DEPENDENCY: neededForBoot = true is required because SOPS decrypts
-    # secrets using the SSH host key at /persist/etc/ssh/ssh_host_ed25519_key.
+    # secrets using the age key at /persist/var/lib/sops-nix/key.txt.
     # If /persist fails to mount, SOPS cannot decrypt passwords and login will fail.
     "/persist" = {
       device = "/dev/disk/by-label/PERSIST";

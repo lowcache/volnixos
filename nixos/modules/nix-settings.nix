@@ -26,6 +26,8 @@
       substituters = [
         "https://volnixos.cachix.org"
         "https://nix-community.cachix.org"
+        # ollama-cuda is substituted only from here.
+        "https://cache.nixos-cuda.org"
         "https://cache.lix.systems"
         # cuda-maintainers.cachix.org removed 2026-09-17: the cache now answers
         # 401 ("doesn't exist or you're not authorized") on nix-cache-info, so
@@ -42,6 +44,7 @@
       trusted-public-keys = [
         "volnixos.cachix.org-1:GUKpgN2Tzh67uYZtUaEsFr1U7UVLrFG1iCoF860CY5Y="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+        "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
         "cache.lix.systems:aBnZU3F19808R5N0sczBmsWwI5YI+433R9M2iS2Hcy4="
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
         "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
@@ -55,7 +58,12 @@
     };
     channel.enable = false;
     optimise.automatic = true;
+    # Builds (make check, GATE=0 overrides) yield CPU and disk to the desktop.
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
   };
+  # Under OOM, builds die before the desktop; builders inherit it.
+  systemd.services.nix-daemon.serviceConfig.OOMScoreAdjust = 1000;
   # QEMU user-mode for aarch64 builds (Panhandler Pi image, Nix-on-Droid);
   # also adds aarch64-linux to nix.settings.extra-platforms.
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];

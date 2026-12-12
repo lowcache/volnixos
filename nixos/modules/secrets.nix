@@ -1,5 +1,6 @@
-# Host secrets, sops-managed. Age key = the persisted host SSH key
-# (/persist/etc/ssh/ssh_host_ed25519_key). File layout and trust boundaries:
+# Host secrets, sops-managed. Age key = the post-quantum identity at
+# /persist/var/lib/sops-nix/key.txt (Bitwarden: "volnix sops age-pq host").
+# File layout and trust boundaries:
 # see nixos/.sops.yaml — host-secrets.yaml is encrypted to admin + host key;
 # vm-secrets.yaml (used by net-gate) to admin + net-gate's own key.
 {
@@ -69,7 +70,12 @@ in
     # Relative to THIS file: the secrets file sits in nixos/.
     defaultSopsFile = ../host-secrets.yaml;
     defaultSopsFormat = "yaml";
-    age.sshKeyPaths = [ "/persist/etc/ssh/ssh_host_ed25519_key" ];
+    # Post-quantum age identity (the age1pq &host_pq recipient in .sops.yaml).
+    # If this file is missing, sops-nix installs NO secrets, passwords included
+    # (mutableUsers = false): restore it from Bitwarden before switching.
+    # No SSH-derived X25519 identity: the files have no such recipient any more.
+    age.keyFile = "/persist/var/lib/sops-nix/key.txt";
+    age.sshKeyPaths = [ ];
     secrets = lib.mapAttrs' (_: s: lib.nameValuePair s.secret { owner = username; }) envSecrets // {
       user_password = {
         neededForUsers = true;
@@ -108,6 +114,8 @@ in
       gsc_service_account.owner = username;
     };
   };
+
+  systemd.tmpfiles.rules = [ "d /persist/var/lib/sops-nix 0700 root root -" ];
 
   home-manager.users.${username} = {
     programs.fish.shellInit = lib.concatStrings (

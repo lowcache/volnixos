@@ -4,6 +4,9 @@
 # --- Configuration & Environment Defaults ---
 HOST           ?= volnix
 REBUILD_TMPDIR ?= $(HOME)/Storage/tmp
+# Rebuilds refuse to compile source locally (CI + caches build packages);
+# host-specific config files still build. GATE=0 to allow source builds.
+GATE           ?= 1
 FLAKE_DIR      := /persist/home/lowcache/.nix-config
 
 # --- Dotfiles Subtree Config ---
@@ -40,7 +43,7 @@ SOPS_AGE_KEY_FILE ?= $(HOME)/.config/sops/age/keys.txt
 # with the duplicated mkdocs.yml and wrangler.toml.
 
 # --- All Targets Declared PHONY ---
-.PHONY: help switch switch-detached build test dry-activate boot \
+.PHONY: help cache-gate switch switch-detached build test dry-activate boot \
         droid-check droid-plan droid-switch \
         run-netgate run-tailscale gate-restart \
         anon-status anon-arm anon-disarm anon-selftest anon-run \
@@ -48,7 +51,7 @@ SOPS_AGE_KEY_FILE ?= $(HOME)/.config/sops/age/keys.txt
         anon-logs anon-guest-logs \
         sops-edit sops-edit-vm sops-rekey sops-view sops-view-vm \
         backup backup-force backup-mount backup-umount \
-        check fmt update update-nixpkgs trash tweakcc \
+        check fmt update update-nixpkgs trash tweakcc vulnix \
         git comm push \
         dots-log dots-split dots-remote dots-push dots-pull
 
@@ -66,12 +69,27 @@ help:
 # ==============================================================================
 ## System Operations
 # nh builds as the user and elevates only for activation, so no leading sudo.
+# Lists what the rebuild would build here and fails on any derivation with a
+# src/srcs (a real compile, e.g. kernel, tweakcc). Units, pam.d, etc, wrappers
+# have no src and pass. Eval is cached, so the dry-run costs well under a second.
+cache-gate:
+	@[ "$(GATE)" = 0 ] && exit 0; \
+	drvs=$$(nix build --dry-run .#nixosConfigurations.$(HOST).config.system.build.toplevel 2>&1 \
+	  | awk '/will be built/{b=1;next} /will be fetched/{b=0} b{print $$1}'); \
+	[ -z "$$drvs" ] && exit 0; \
+	src=$$(nix derivation show $$drvs | jq -r 'to_entries[] | select(.value.env.src or .value.env.srcs or ((.value.env.__json // "{}") | fromjson | (.src or .srcs))) | .key'); \
+	[ -z "$$src" ] && exit 0; \
+	echo "++ These would compile from source here (not in any cache yet):"; \
+	echo "$$src" | sed -E 's#^/nix/store/[a-z0-9]+-#   #'; \
+	echo "++ Push and wait for CI ('make ci'), or rerun with GATE=0 to build locally."; \
+	exit 1
+
 ## :switch: ..........: Rebuild and switch system live (Default HOST- volnix)
-switch:
-	TMPDIR=$(REBUILD_TMPDIR) nh os switch . -H $(HOST) --fallback
+switch: cache-gate
+	TMPDIR=$(REBUILD_TMPDIR) nh os switch . -H $(HOST)
 
 ## :switch-detached: ..........: Switch as a detached system unit (survives session manager/greetd teardowns)
-switch-detached:
+switch-detached: cache-gate
 	sudo systemd-run --collect --unit=nixos-switch \
 		--setenv=TMPDIR=$(REBUILD_TMPDIR) \
 		--setenv=SUDO_UID=$$(id -u) \
@@ -83,11 +101,11 @@ switch-detached:
 	@echo "++ Status:  systemctl status nixos-switch"
 
 ## :build: ..........: Build system configuration without switching
-build:
+build: cache-gate
 	TMPDIR=$(REBUILD_TMPDIR) nh os build . -H $(HOST)
 
 ## :test: ..........: Temporarily switch to configuration (no boot entry)
-test:
+test: cache-gate
 	TMPDIR=$(REBUILD_TMPDIR) nh os test . -H $(HOST)
 
 ## :dry-activate: ..........: See what service transitions will happen
@@ -96,7 +114,7 @@ dry-activate:
 	sudo TMPDIR=$(REBUILD_TMPDIR) nixos-rebuild dry-activate --flake .#$(HOST)
 
 ## :boot: ..........: Stage the rebuild for the next boot
-boot:
+boot: cache-gate
 	TMPDIR=$(REBUILD_TMPDIR) nh os boot . -H $(HOST)
 
 # ==============================================================================
@@ -296,7 +314,7 @@ sops-rekey:
 	@for f in $(SOPS_FILE) $(SOPS_VM_FILE); do \
 	  test -f "$$f" || { echo "missing: $$f"; exit 1; }; \
 	  echo "== rekeying $$f"; \
-	  SOPS_AGE_KEY_FILE=$(SOPS_AGE_KEY_FILE) sops updatekeys "$$f" || exit 1; \
+	  SOPS_AGE_KEY_FILE=$(SOPS_AGE_KEY_FILE) sops --config nixos/.sops.yaml updatekeys "$$f" || exit 1; \
 	done
 
 ## :sops-view: ..........: Print decrypted host secrets without an editor
@@ -370,6 +388,10 @@ update-nixpkgs:
 # Mirrors programs.nh.clean.extraArgs in nixos/modules/nix-settings.nix; change both together.
 trash:
 	nh clean all --keep-since 7d --keep 3
+
+## :vulnix: ..........: Scan the nixpkgs closure for known vulnerabilities
+vulnix:
+	nix run nixpkgs#vulnix -- --system
 
 ## :tweakcc: ..........: Edit Claude Code's tweakcc config (applied by the next build)
 # The UI patches a scratch copy of the unpatched binary; the installed one comes from the build.

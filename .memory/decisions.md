@@ -1,7 +1,7 @@
 ---
 type: decisions
 project: Vol NixOS
-last_updated: 2026-11-23
+last_updated: 2026-12-12
 status: active
 ---
 
@@ -573,6 +573,9 @@ This file catalogs the active, canonical design decisions and system configurati
 * **Why:** The Nix store is read-only, and mutating a store path breaks its hash. tweakcc 4.4.0's node-lief (LIEF) segfaults (exit 139, "Can't read the number of buckets") when parsing an autoPatchelf/patchelf-rewritten ELF. The raw Bun binary parses fine, so tweakcc must run before fixupPhase.
 * **Rules out:** Running tweakcc (including the interactive UI) against the installed `claude`. `make tweakcc` points tweakcc at a scratch copy of the unpatched `claude-code.src`.
 * **Build constraints:** tweakcc fetches per-version prompt JSON from GitHub at runtime. The build instead seeds `prompt-data-cache/` from tweakcc's own source, so an uncovered claude-code version fails the build loudly. With an empty config, tweakcc enables its default-on patches (session memory, MCP non-blocking, thinking visibility, model list, etc.).
+* **Amendment (2026-11-29, OOM pin):** tweakcc v4.4.0 `--apply` blows up off-heap (~11 GB anon RSS, kernel OOM kill of node) on claude-code >= 2.1.310 native binaries regardless of patches or config. Fixed on tweakcc main in c44c88c3c (#1053), unreleased as of 2026-11-29. `pkgs/tweakcc` pinned to main `0d87972ac`; apply now peaks ~3 GB and claude-code-tweaked 2.1.317 builds.
+* **Rules out:** bumping tweakcc without a capped repro first (`systemd-run --user -p MemoryMax=… tweakcc --apply` on the raw `claude-code.src`), and letting the daemon run an unverified tweakcc bump.
+
 ## 52. Travel Bubble — Fail-Closed Forwarding Policy (2026-10-19)
 
 * **Decision:** The laptop Wi-Fi AP (`vol-bubble`) forwards only bubble to Pi DNS and bubble to uplink (plus replies). All other bubble traffic is dropped. The bubble never reaches tethering, VMs, or Docker.
@@ -683,3 +686,27 @@ This file catalogs the active, canonical design decisions and system configurati
 * **Config location:** `services.displayManager.noctalia-greeter.settings` in `nixos/modules/desktop.nix`.
 * **Rules out:** tuigreet as the default greeter, and a separate specialisation for the greeter.
 * **Fallback:** gen 379 `default` boot entry (tuigreet).
+## 71. CLAUDE_CODE_OAUTH_TOKEN — File-Only Secret, Not Exported to Shells (2026-12-09)
+
+* **Decision:** `CLAUDE_CODE_OAUTH_TOKEN` is delivered only as the file `/run/secrets/claude_code_oauth_token` (owner lowcache, mode 0400), declared in the plain secrets list in `nixos/modules/secrets.nix`. It is not in `envSecrets`.
+* **Why:** As an unwrapped `envSecrets` entry, fish shellInit exported the token into every shell and every agent tool started from one.
+* **Rules out:** re-adding the token to `envSecrets` or exporting it via shellInit. Consumers read the file: rubberbandbox `cleanroom/claude_mount_run.sh` uses `CLAUDE_CODE_OAUTH_TOKEN_FILE`.
+* **Fallback:** the impeccable live-copy agent falls back to `claude /login` credentials (`~/.claude` and `~/.claude.json` are persisted).
+## 72. Rebuild Targets Never Compile Source Locally — cache-gate (2026-12-11)
+
+* **Decision (2026-12-11):** Rebuild targets (`switch`, `switch-detached`, `build`, `test`, `boot`) depend on `cache-gate`, which fails if any derivation to be built has `src`/`srcs`. Override per invocation with `GATE=0`.
+* **Why:** CI, cachix:volnixos, and upstream caches exist so 8–12 h builds run remotely, never on the laptop.
+* **Rules out:** `fallback = true` as a global nix setting and `--fallback` on `switch` (both build locally on a substitute miss). Rules out `--max-jobs 0` as the enforcement mechanism: Lix then builds only `preferLocalBuild` derivations, host-file derivations (pam.d, etc, activate, toplevel) lack that attribute, so any PAM/etc change failed `make build` until CI had built that exact commit.
+* **Origin:** xddxdd/nixos-config comparison.
+
+## 73. sops-nix Post-Quantum Recipients — Hybrid age 1.3 Recipients, Two-Phase Migration (2026-12-11)
+
+* **Decision (2026-12-11):** Hybrid age 1.3 post-quantum recipients `&user_pq`, `&host_pq`, `&netgate_pq` in `nixos/.sops.yaml` are the recipients. Phase A (2026-12-11) added them alongside the X25519 recipients. Phase B (2026-12-12) removed the X25519 recipients and re-encrypted via `make sops-rekey`; live. `host-secrets.yaml`: admin + host. `vm-secrets.yaml`: admin + net-gate.
+* **Rules out:** X25519 recipients in `nixos/.sops.yaml` or in re-encrypted secret files.
+* **Caveat:** Re-encryption does not protect ciphertext already in the public git history. Rotate long-lived secret values (open, see todo.md).
+
+## 74. sudo-rs Replaces sudo (2026-12-11)
+
+* **Decision (2026-12-11):** `security.sudo.enable = false`; `sudo-rs.execWheelOnly`. Password still required.
+* **Rules out:** The `sudo` package as the active privilege-escalation path.
+* **Makefile:** `sudo VAR=value cmd` is supported (sudo-rs man page; sudoers grants SETENV).

@@ -37,8 +37,15 @@
       KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{serial}=="*vial:f64c2b3c*", MODE="0660", GROUP="users", TAG+="uaccess", TAG+="udev-acl"
     '';
     upower.enable = true;
+    # HybridSleep needs a resume device; none is set.
+    upower.criticalPowerAction = "PowerOff";
     fwupd.enable = true;
-    smartd.enable = true;
+    # wall alone is invisible on Wayland.
+    smartd = {
+      enable = true;
+      notifications.systembus-notify.enable = true;
+    };
+    systembus-notify.enable = true;
     timesyncd.enable = true;
     geoclue2.enable = true;
     flatpak.enable = true;

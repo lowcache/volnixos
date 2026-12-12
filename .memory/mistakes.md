@@ -1,7 +1,7 @@
 ---
 type: mistakes
 project: Vol NixOS
-last_updated: 2026-11-24
+last_updated: 2026-12-11
 status: append-only
 ---
 
@@ -114,26 +114,6 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Prevention Rule:** If GTK/Electron file pickers or portal Settings fail with `AccessDenied` / `Unable to open /proc/<pid>/root`, do NOT chase portal backends, icons, or `GTK_USE_PORTAL`. Reproduce with `gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.portal.Settings.ReadAll '[]'`; if it errors, the app-id step is broken. Compare against `dbus-run-session -- <same call>`. If the daemon works and the live broker bus does not, set `services.dbus.implementation = "dbus"`.
 * **Rebuild caution:** Switching the dbus implementation restarts the message bus on `switch` and will tear down the running Wayland session (see Mistake #1). Apply via reboot, or run the rebuild detached (tmux / `systemd-run`).
 
-### 2026-11-13 — llm-agents nodecode Wrapper Broken: Missing Cells and SBCL argv
-* **Symptom:** `nodecode --help` dies as a C runtime option. The gateway cannot load the `nodecode-context` cell.
-* **Root cause:** `pkgs.llm-agents.nodecode`'s run-from-source wrapper never fetches the `nodecode-context` cell (nodecode-ai/cells) that `nodecode/bin` requires. It passes argv to SBCL without `--end-toplevel-options`. The vendored recipe carries the same bugs as upstream.
-* **Prevention rule:** Do not use `pkgs.llm-agents.nodecode`. Use the local `pkgs/nodecode` package, and keep its cells rev aligned with bundle.json.
-
-### 2026-11-13 — nodecode Gateway Cells Fail Read-Only: Shipped Fasls Stale by Store mtime
-* **Symptom:** `cell nodecode-mcp: FAILED Error opening …/lib/nodecode/src/fasl/mcp/package-tmp….fasl: Read-only file system` in `nodecode-gateway.service`.
-* **Root cause:** Nix sets store mtimes to 1970, older than the ASDF action stamps the dumped image recorded at build time. Every shipped fasl looked stale, so ASDF recompiled into `src/fasl` (chosen because the directory exists), which lives in the read-only store.
-* **Prevention rule:** Do not ship `src/fasl` in the nodecode store output. Keep the build step that compiles cells as a gate (compile-cells.sh), then deletes `src/fasl`, so cells compile once at runtime into XDG_CACHE_HOME.
-
-### 2026-11-14 — CI Red From Unstaged-Commit Drift: Flake Eval Reads Index, Not HEAD
-* **Symptom:** CI failed with `Path 'pkgs/claude-code-tweaked/manifest-2.1.296.zst.json' does not exist in Git repository` from 0ab6a07 onward, while local `make check` passed.
-* **Root cause:** 0ab6a07 committed package.nix pinning the manifest, but the manifest file was only staged, not committed. Flakes read the git index, so local builds see the file and CI (clean checkout of HEAD) does not.
-* **Prevention rule:** When the index is ahead of HEAD, verify against the committed tree before pushing: `nix eval "git+file://$PWD?rev=$(git rev-parse HEAD)#<attr>.drvPath"`. Local `make check` alone is insufficient.
-
-### 2026-11-17 — iphone-control Logs Dir Hidden by Persistence Bind Mount on First Switch
-* **Symptom:** Daemon logged "写事件日志失败: No such file or directory" after the switch that introduced its persistence.
-* **Root cause:** The daemon started in the same switch that created its persistence bind mount, so the mount shadowed the logs/ directory it had already expected.
-* **Prevention rule:** After the first switch that adds a bind-mounted state path for a service, restart that unit once (`systemctl --user restart iphone-control`) and confirm its logs dir is writable.
-
 ### 2026-11-17 — iphone-control Gateway Backend Needs Explicit ICTL_SOCKET
 * **Symptom:** The gateway `iphone` backend cannot rely on the default control socket under `XDG_RUNTIME_DIR`.
 * **Root cause:** mcp-gateway passes backends only HOME, PATH and TMPDIR, so XDG_RUNTIME_DIR is not inherited.
@@ -153,3 +133,28 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Symptom:** `nft -c -f` on the net-gate ruleset fails with `netlink: cache initialization failed: Operation not permitted`, both unprivileged on the host and inside a nix sandbox runCommand.
 * **Root cause:** nft netlink cache initialization needs privileges that unprivileged shells and the Nix sandbox lack.
 * **Prevention rule:** Do not gate net-gate nftables syntax with `nft -c -f` in flake checks. Validate at activation time or in a NixOS VM test.
+
+### 2026-11-29 — tweakcc 2.1.317 OOM Kills Host on Switch; Partial Store Outputs Mistaken for a Valid Build
+* **Symptom:** `make switch` rebuilt `claude-code-tweaked-2.1.317` every time and the kernel OOM-killed node MainThread in the nixbld uid (~11 GB anon RSS). `nix build .#tweakcc` succeeded (<5 GB) and was taken as proof the build was done. It is a different derivation.
+* **Root cause:** tweakcc v4.4.0 `--apply` goes off-heap on claude-code >= 2.1.310 native binaries regardless of patches or config. Four 2.1.317 output dirs in /nix/store were partial leftovers of killed builds.
+* **Prevention rule:** Verify `nix-store --check-validity` on the exact output before assuming a build completed. Before a tweakcc bump, run a capped repro (`systemd-run --user -p MemoryMax=… tweakcc --apply` on raw `claude-code.src`).
+
+### 2026-11-29 — KSM Enabled on virtiofs Guests Shares Zero Pages
+* **Symptom:** ksmd consumed ~1h05m CPU per 30h uptime across 421k full scans with pages_sharing=0.
+* **Root cause:** microvm.nix host module mkDefaults `hardware.ksm` on. virtiofs guests force cloud-hypervisor `shared=on`, which excludes `mergeable=on`, so no pages are mergeable.
+* **Prevention rule:** Keep `hardware.ksm.enable = false` on hosts running virtiofs microVMs. Check `pages_sharing` before enabling KSM anywhere.
+
+### 2026-11-29 — zswap Enabled Atop zram Swap (Double Compression)
+* **Symptom:** every swapped page was compressed twice.
+* **Root cause:** the CachyOS kernel ships `CONFIG_ZSWAP_DEFAULT_ON=y`, and zram was already the primary swap.
+* **Prevention rule:** When zram is the primary swap, set `zswap.enabled=0` in the kernel params. Check `/sys/module/zswap/parameters/enabled` after a switch.
+
+### 2026-12-11 — Rebuild Gate Attempted with `--max-jobs 0` Failed Host-File Derivations
+* **Symptom:** Any PAM/etc change (sudo-rs) failed `make build` locally until CI built that exact commit.
+* **Root cause:** Under `--max-jobs 0`, Lix builds only `preferLocalBuild` derivations. Host-file derivations (pam.d, etc, activate, toplevel) lack that attribute and are refused.
+* **Prevention rule:** Enforce no-local-builds with `cache-gate` (dry-run plus `nix derivation show` filter for `src`/`srcs`), not `--max-jobs 0`. PAM/etc changes require CI to have built the exact commit first.
+
+### 2026-12-11 — `make sops-rekey` Failed with `config file not found`
+* **Symptom:** `make sops-rekey` aborted with `config file not found`.
+* **Root cause:** sops looks for `.sops.yaml` from the current directory; the file lives in `nixos/`.
+* **Prevention rule:** Pass `--config nixos/.sops.yaml` to sops invocations in the Makefile.

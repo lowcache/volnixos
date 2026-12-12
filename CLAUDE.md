@@ -89,6 +89,9 @@ Do not introduce persistent processes that continuously poll or hold `/dev/nvidi
 * Swap is zram (zstd, 50% of RAM, priority 5) in front of a 16 GB `/persist/swapfile`, with `vm.swappiness=180`. zswap is off (`zswap.enabled=0`): CachyOS builds it default-on, and in front of zram it compresses every page twice.
 * KSM is off (`hardware.ksm.enable = false` in `nixos/vms.nix`). microvm.nix defaults it on, but virtiofs guests run cloud-hypervisor with `shared=on`, which excludes `mergeable=on`; ksmd burned ~4% CPU merging nothing.
 * `processor.max_cstate=1` is a Ryzen hybrid-GPU stability workaround (C1 is the deepest idle state). It costs battery; only drop it with a stability test.
+* `vm.watermark_scale_factor=125` (kswapd reclaims ahead of zram pressure) and `sysctl.vm.mem_profiling=never` (CachyOS enables allocation profiling by default).
+* kdump is on (`boot.crashDump`, 512M): a panic boots a rescue shell to save `/proc/vmcore`. It needs kexec, so never set `kernel.kexec_load_disabled=1`; the module also adds `nmi_watchdog=panic` and `softlockup_panic=1`.
+* Hardening: `/`, `/nix` and `/boot` mount `nosuid,nodev` (`/boot` also `noexec`, asserted in `boot.nix`); `su` requires wheel; esp4/esp6/rxrpc/rds/rds_tcp cannot load (`extraModprobeConfig`).
 
 ## Rebuild Safety
 
@@ -103,6 +106,8 @@ when a switch may disrupt the current session.
 The repository's Makefile sets the rebuild `TMPDIR` to `~/Storage/tmp`; preserve that behavior for rebuilds that use the Makefile.
 
 `switch`/`build`/`test`/`boot` and `trash` run through `nh` (`nh os <verb> . -H $(HOST)`, `nh clean all`); `switch-detached` and `dry-activate` stay on `nixos-rebuild` (root unit; nh has no dry-activate).
+
+Rebuild targets never compile packages locally. `switch`, `switch-detached`, `build`, `test` and `boot` depend on `make cache-gate`, which dry-runs the toplevel and fails if any derivation it would build here has a `src`/`srcs` (a real compile). Host-specific files (units, `pam.d`, `etc`, wrappers) have no `src` and still build. There is no `--fallback`. CI builds the toplevel into `cachix:volnixos`; if the gate trips, wait for CI (`make ci`) or override with `GATE=0`. `--max-jobs 0` was tried first and dropped: it also refuses host files like `pam.d`, which lack `preferLocalBuild`. Known false positive: a few trivial text derivations carry a `src` (`stage-2-init.sh`, HM `*-fish-completions`) and trip it when their inputs change; check the list before reaching for `GATE=0`.
 
 ## volinit
 
@@ -226,6 +231,8 @@ SOPS secrets are split by trust boundary:
 * `nixos/vm-secrets.yaml`
 
 Do not create alternate secret files or casually move secrets between these files.
+
+Recipients are post-quantum only: age 1.3 hybrid (`age1pq1…`, ML-KEM-768 + X25519) in `nixos/.sops.yaml`. The repo is public, so never add a plain X25519 recipient, and never derive identities from SSH keys (`sops.age.sshKeyPaths = [ ]`). The private keys live in three places: admin in `~/.config/sops/age/keys.txt`; host in `/persist/var/lib/sops-nix/key.txt` (`sops.age.keyFile`); net-gate in `/persist/var/lib/net-gate-ssh/age-pq.key` (guest `/etc/ssh/age-pq.key`). All three are in Bitwarden as `volnix sops age-pq {admin,host,netgate}`. If the host key file is missing, sops-nix installs no secrets at all, including the login password hashes (`mutableUsers = false`): restore it from Bitwarden before switching.
 
 Secrets reach tools as files under `/run/secrets` (sops-nix). Environment exposure is declared once, in `envSecrets` in `nixos/modules/secrets.nix`: an entry without `wrap` is exported in every fish shell (keys several agent tools read: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `PHONE_AGENT_TOKEN`); an entry with `wrap = pkgs.<tool>` is exported only into that tool by a same-named wrapper (`GH_TOKEN` → `gh`). Everything else is read from its file (`*_FILE` patterns, e.g. buttondown, twine). Add a key there, never as a hand-written `set -gx`. `mcp-gateway` is a declared user service (`home/mcp-gateway.nix`) that reads `gh_token` at start.
 

@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS
-last_updated: 2026-11-24
+last_updated: 2026-12-12
 status: active
 ---
 
@@ -241,7 +241,8 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 * **NVIDIA:** userspace and module 595.112.07 active; `nvidia-smi` reports no driver/library mismatch.
 * **Substituters:** `https://cache.lantian.pub/lantian` active (key in `nixos/modules/nix-settings.nix`). `attic.xuyh0120.win` removed.
 * **Kernel input:** `nix-cachyos-kernel` follows the release branch; 7.3.0 substitutes from lantian. Lantian substituter, CI NIX_CONFIG, and kernel input changes are uncommitted.
-* **ollama-cuda:** in no cache; builds once in CI.
+* **ollama-cuda 0.40.15:** absent from volnixos.cachix and cache.nixos.org (404); present in cache.nixos-cuda.org (narinfo 200; key `cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=`, verified by `nix store verify`). Otherwise builds once in CI.
+
 ## 21. Dev Tree Layout — ~/Code Consolidation (2026-11-02)
 
 - Persisted dev root: `~/Code` (only dev tree persisted by `home/persist.nix`). Retired as persisted roots: `~/CodeRepo`, `~/Projects`, `~/unDevel`.
@@ -337,3 +338,33 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 * Fallback: gen 379 `default` boot entry (tuigreet).
 * Greeter compositor is wlroots 0.20 and may open the NVIDIA card on AC. `WLR_DRM_DEVICES` cannot take `/dev/dri/by-path` names (colons); pinning requires a udev symlink.
 * Wikifixin: `2026-11-23-noctalia-greeter.md`.
+## 32. Kernel Memory, Swap, and Build Pins (2026-11-29)
+
+- **zswap:** disabled via `zswap.enabled=0` in `nixos/hardware/asus-ryzen-nvidia/kernel.nix`. zram is the primary swap; the CachyOS kernel is built with `CONFIG_ZSWAP_DEFAULT_ON=y`.
+- **KSM:** `hardware.ksm.enable = false` in `nixos/vms.nix`. microvm.nix host module mkDefaults it on; virtiofs guests force cloud-hypervisor `shared=on`, which excludes `mergeable=on`. Measured: pages_sharing=0 across 421k scans.
+- **`processor.max_cstate=1`:** kept. Ryzen hybrid-GPU stability workaround; only C1 idle available (costs battery).
+- **phone-agent:** `--print-fps` removed from `phone-agent.displayArgs` default (about 1 journal line/s).
+- **Netdata:** ~6.3% of a core average plus 463 MB RSS (1 s collection + apps.plugin). Tuning knob: `services.netdata.config.global."update every"`.
+- **tweakcc:** `pkgs/tweakcc` pinned to tweakcc main `0d87972ac` (`4.4.0-unstable-2026-11-25`); pnpmDeps hash unchanged. See decisions.md #51.
+- **Doc map:** CLAUDE.md, AGENTS.md, GEMINI.md map `scripts/` to `home/scripts.nix`; binfmt aarch64 emulation acknowledged there.
+## 33. Build Scheduling, Rebuild Policy, and Journald Size (2026-12-11)
+
+- `nixos/modules/nix-settings.nix`: `nix.daemonCPUSchedPolicy = idle` and `daemonIOSchedClass = idle` (were `other`/`best-effort`). Locally run builds yield CPU and disk to the desktop. Under sustained load (e.g. Ollama inference) they can stall until the load ends.
+- Rebuild targets (`switch`, `switch-detached`, `build`, `test`, `boot`) depend on `cache-gate`: dry-run the toplevel, inspect the to-be-built derivations, fail if any has `src`/`srcs`. Override: `GATE=0`. `switch` no longer passes `--fallback`. The gate passes when only host-specific derivations (pam.d, etc, activate, toplevel) are pending. Dry-run takes about 0.1 s with a warm eval cache.
+- Journald: default SystemMaxUse is 10% of the filesystem, capped at 4G. Observed 2026-12-11: 3.4G on disk, oldest boot 2026-11-08, rotation active. No explicit cap set.
+
+## 34. sops Post-Quantum Key Files (2026-12-11 — Phase B Live 2026-12-12, Uncommitted)
+
+- Recipients: `nixos/.sops.yaml` holds only hybrid age 1.3 PQ recipients `&user_pq`, `&host_pq`, `&netgate_pq`. X25519 recipients removed by `make sops-rekey` (2026-12-12). `host-secrets.yaml`: admin + host. `vm-secrets.yaml`: admin + net-gate; holds only a placeholder.
+- Host: `sops.age.keyFile = /persist/var/lib/sops-nix/key.txt` (tmpfiles 0700 root). Switch to in2djhid… at 2026-12-12 11:26 is live: `/run/secrets.d/10` created, all 14 user secrets and the phone-agent token present. Last SSH-host-key age import in journal is 2026-12-09; host decrypts via PQ keyFile only.
+- net-gate guest: `age.keyFile = /etc/ssh/age-pq.key` via the `/persist/var/lib/net-gate-ssh` share; `net-gate-ssh-key` mints it if absent and prints the recipient. net-gate declares no sops secrets, so its PQ key path is exercised only by the offline decrypt test, not at boot.
+- Offline decrypt matrix (`env -i`, empty HOME): admin opens both files; host opens host-secrets only; net-gate opens vm-secrets only; no key opens neither.
+- Keys: generated with age 1.3.2 (`age-keygen -pq`). Admin identity appended to `~/.config/sops/age/keys.txt` (backup `keys.txt.bak-20261211`). Bitwarden items `volnix sops age-pq {admin,host,netgate}` verified by sha256 match after rbw sync (2026-12-12). Scratch dir `~/Storage/tmp/sops-pq` deleted 2026-12-12.
+- Hazard: sops-nix aborts with `cannot read keyfile` if `age.keyFile` is missing, which also loses `user_password`/`root_password` (`mutableUsers = false`). Install the host key before any switch that changes the keyFile.
+- `make sops-rekey` passes `--config nixos/.sops.yaml` (sops searches for `.sops.yaml` from cwd).
+
+## 35. scx-loader sched_ext (2026-12-11 — Trial)
+
+- `services.scx-loader.enable` is set with no `default_sched`.
+- Manual trial: `scxctl start -s scx_lavd -m auto`; back out with `scxctl stop`.
+- An earlier sched_ext attempt clashed with NVIDIA. Driver and scx are both newer now; retry approved 2026-12-11. `config.default_sched` is set once stable.

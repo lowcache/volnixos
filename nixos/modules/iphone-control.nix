@@ -6,6 +6,11 @@
 
   config = lib.mkIf config.vol.iphone-control.enable {
     services.usbmuxd.enable = true;
+    # nixpkgs ships Restart=no and iphone-control depends on it.
+    systemd.services.usbmuxd.serviceConfig = {
+      Restart = "always";
+      RestartSec = 3;
+    };
     # usbmuxd's pair records; losing them means re-trusting the phone. usbmuxd
     # chowns/chmods the dir itself at every start.
     environment.persistence."/persist".directories = [ "/var/lib/lockdown" ];

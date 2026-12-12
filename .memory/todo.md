@@ -1,7 +1,7 @@
 ---
 type: todo
 project: Vol NixOS
-last_updated: 2026-11-24
+last_updated: 2026-12-12
 status: active
 ---
 
@@ -525,10 +525,10 @@ Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl
 
 - [ ] Offsite restic copy: second `services.restic.backups` job with `rclone:` repo, `rcloneConfigFile` from sops, `Persistent` timer, `RandomizedDelaySec`, skip on battery (`ConditionACPower`) and metered NM connections. Decide B2 (default; needs bucket and key) vs existing `gdrive` remote (rclone cannot persist refreshed tokens to a read-only file). First upload over hotel Wi-Fi needs babysitting. Pattern: johto `nix/hosts/nixos/olivine/k3s.nix`.
 - [ ] Stale-backup nag: user timer reading `/var/lib/vol-backup/last-success`, notify after N days (brain-check style). Current module only notifies on failure.
-- [ ] journald caps: `SystemMaxUse`, `MaxRetentionSec` (`/var/log` is persisted and uncapped).
 - [ ] Flake check for net-gate nftables ruleset, like johto `nix/check-monitoring.nix`. Unverified that `nft -c` works in the build sandbox; drop if not.
 - [ ] Renovate lockFileMaintenance (johto `renovate.json`): nightly flake.lock PR, automerge after required checks. Needs user to install GitHub app and set required checks; CI cannot run `checks.anon-jail`.
 - [ ] Deferred: auditd exec trail with `EXECVE`/`PROCTITLE` excluded (johto `nix/modules/default/services/audit.nix`); constant disk writes.
+
 ### Phase 0 Commits — Push Pending (2026-11-24 — USER AUTHORIZATION PENDING)
 
 - [ ] Push `main` to origin. Branch is ahead 7 and not pushed; user authorizes the push. Includes 1beebdc (greeter promotion) and ff94b2b (wiki-sync ledger fix).
@@ -537,3 +537,58 @@ Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl
 ### nixtastic volnixos Profile — Skill Source Drift (2026-11-24)
 
 - [ ] Update the allnix-skills `volnixos.md` source (not this repo): greetd/tuigreet is now noctalia-greeter; says no aarch64 binfmt, but binfmt is added to config (todo 2026-10-16) and not switched; stale ~/CodeRepo path.
+### memd-sweep.service — Failing Every Run (2026-11-29)
+
+- [ ] Diagnose `FAILED distill` on every run for .nix-config, tether, rubberbandbox, iReply. Journal gives no cause.
+
+### tweakcc 2.1.317 — Patch Failure and Stale Vendored Data (2026-11-29)
+
+- [ ] `Skip skill shell validation` patch fails (pattern not found) on claude-code 2.1.317. Soft failure.
+- [ ] Remove stale header comment in `pkgs/claude-code-tweaked/package.nix` ("tweakcc stays 4.4.0 … data ends at 2.1.296"). Vendored prompt data is redundant with main's `prompts-2.1.317.json`.
+- [ ] Re-pin tweakcc to a released version once upstream #1053 ships.
+
+### Perf Audit Changes — Activate and Verify (2026-11-29)
+
+- [ ] `make switch`, then confirm zswap is disabled and KSM is off (`/sys/module/zswap/parameters/enabled`, KSM `pages_sharing`).
+- [ ] Deferred: drop `processor.max_cstate=1` only after a stability test.
+- [ ] Optional: Netdata `update every` if its ~6.3% CPU / 463 MB footprint is a problem.
+
+### CLAUDE_CODE_OAUTH_TOKEN File-Only — Activate and Verify (2026-12-09)
+
+- [ ] Commit the uncommitted `nixos/modules/secrets.nix` change.
+- [ ] `make switch` (fish shellInit changed; open shells keep the old export until restarted).
+- [ ] If interactive claude asks to log in after the switch, run `/login` once.
+- [ ] Verify rubberbandbox `cleanroom/claude_mount_run.sh` still reads `CLAUDE_CODE_OAUTH_TOKEN_FILE`.
+### sops Post-Quantum Migration (2026-12-11 — Phase B Live 2026-12-12; Commit and Rotation Open)
+
+- [ ] Commit the sops PQ changes: Phase A nix changes and Phase B re-encrypted `host-secrets.yaml` / `vm-secrets.yaml`.
+- [ ] Verify net-gate decrypts at boot via `/etc/ssh/age-pq.key`. Offline decrypt passed; net-gate declares no sops secrets, so boot path is unexercised.
+- [ ] Rotate long-lived secret values (X25519 ciphertext remains in public git history).
+
+### scx-loader sched_ext Trial (2026-12-11 — IN PROGRESS)
+
+- [ ] Trial `scxctl start -s scx_lavd -m auto`; back out with `scxctl stop` if unstable.
+- [ ] Set `config.default_sched` once stable.
+
+### sudo-rs — Activate and Verify (2026-12-11)
+
+- [ ] Build verified 2026-12-11; switch and confirm the wheel password prompt.
+- [ ] Confirm `sudo VAR=value cmd` passes the variable (SETENV grant).
+### anon-net-gate Tor Bootstrap Stall at 5% (2026-12-12)
+
+- [ ] Persisted net-gate journal shows Tor at "Bootstrapped 5%" as its last line on every boot, including the pre-change boot of 2026-12-09. Not caused by the sops PQ change.
+- [ ] Run `make anon-arm` (L0–L4) end-to-end after the next switch to confirm the enforced path.
+### xddxdd Candidates — Implemented Uncommitted, Not Switched (2026-12-12)
+
+- [ ] Commit and switch the xddxdd batch (implemented by tether workers, reviewed by Claude; working notes `~/Storage/tmp/xddxdd/review-notes.md`). Contents: CUDA substituter cache.nixos-cuda.org (+key) on host and CI NIX_CONFIG; smartd -> systembus-notify; upower criticalPowerAction PowerOff; usbmuxd Restart=always/3s; `/` and `/nix` nosuid,nodev; `/boot` nosuid,nodev,noexec with assertion; su/su-l requireWheel; modprobe blacklist+install true for esp4 esp6 rxrpc rds rds_tcp (algif_aead skipped: NetworkManager); sysctl vm.mem_profiling=never, watermark_scale_factor 125, tcp_mtu_probing 1; adios udev rule for NVMe; crashDump 512M (nmi_watchdog=panic, softlockup_panic=1; kexec_load_disabled must stay 0; lockdown=none); nix-daemon OOMScoreAdjust 1000; git fsckObjects; fish_should_add_to_history secret filter; npm min-release-age 3 days via HM programs.npm (package=null) plus prefix ~/.local/share/npm-global; pnpm ~/.config/pnpm/config.yaml minimumReleaseAge 4320; Makefile `vulnix` target.
+- Behavior change on switch: npm prefix previously pointed at the store nodejs path, so `npm i -g` could not install.
+- [ ] Verify after switch.
+- [ ] Owed: wikifixin for these changes, written only after commit/switch so wiki-sync does not document unswitched config.
+- [ ] User: run sudo sed on /etc/asusd/asusd.ron (quiet->Power, balanced->BalancePower) for EPP; not done by tether.
+- [ ] Blocked: remote builders (paid account and SSH key in sops).
+- [ ] Gemini/agy review failed ("account not eligible for Antigravity"); needs browser re-verification.
+- [ ] User picks the next candidate: build-time service-hardening checks, port audit, or disabling the NMI watchdog.
+
+### cache-gate False Positive — Trivial src-Carrying Drvs (2026-12-12)
+
+- [ ] stage-2-init.sh and HM fish-completions drvs carry src (in __json) and trip cache-gate though trivial. Fix candidate: exclude derivations whose builder is bash with no fetch inputs, or allowlist by name.
