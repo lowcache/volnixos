@@ -592,3 +592,15 @@ Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl
 ### cache-gate False Positive — Trivial src-Carrying Drvs (2026-12-12)
 
 - [ ] stage-2-init.sh and HM fish-completions drvs carry src (in __json) and trip cache-gate though trivial. Fix candidate: exclude derivations whose builder is bash with no fetch inputs, or allowlist by name.
+### Wimpy Adoptions: Commit, Test, Switch (2026-12-12)
+
+- [ ] Commit adopted files: nixos/modules/captive-portal.nix, nixos-needsreboot + snippet in boot.nix, nixos/modules/devcoredump.nix, .github/workflows/freshener.yml, .github/freshener.sh.
+- [ ] Test captive-portal dispatcher hook from the real NM dispatcher (root context); only user-context launch tested so far.
+- [ ] Verify devcoredump-capture@ unit and /var/lib/devcoredump persistence after switch.
+- [ ] Verify nixos-needsreboot output after switch.
+- [ ] Verify freshener tracking-issue workflow on the repo's Actions (can_approve_pull_request_reviews false).
+
+### tweakcc v4.5.0 Re-pin and Upstream Bumps (2026-12-12)
+
+- [ ] tweakcc v4.5.0 is released: re-pin trigger for the `pkgs/tweakcc` main pin 0d87972ac (decisions.md #51). Before re-pinning, verify apply memory peak stays capped and claude-code-tweaked still builds on the target version.
+- [ ] Behind upstream: iphone-control 0.2.7 to 0.5.1 (freshener branch candidate); claude-code 2.1.317 to 2.1.346 (prompt-data coverage must match or the build fails loudly, decisions.md #51); nodecode main c6418bc to 9daaa24.

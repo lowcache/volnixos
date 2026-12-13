@@ -710,3 +710,12 @@ This file catalogs the active, canonical design decisions and system configurati
 * **Decision (2026-12-11):** `security.sudo.enable = false`; `sudo-rs.execWheelOnly`. Password still required.
 * **Rules out:** The `sudo` package as the active privilege-escalation path.
 * **Makefile:** `sudo VAR=value cmd` is supported (sudo-rs man page; sudoers grants SETENV).
+## 75. Wimpy-Derived Adoptions: Scope, Rejections, Freshener Channel (2026-12-12)
+
+* **Decision (2026-12-12):** Adopt four pieces reviewed from wimpysworld/nix-config (8065cfd). Uncommitted at time of writing.
+* **Captive portal:** `nixos/modules/captive-portal.nix` (NM connectivity check against nmcheck.gnome.org plus dispatcher hook) lives on volnix, not the Panhandler. Hook gated on PrimaryConnectionType == 802-11-wireless, so bubble mode (wired primary, Pi handles portals) stays quiet. Portal opens via plain `xdg-open http://neverssl.com`, not wimpy's captive-browser wrapper, because resolved has DoT off and uses DHCP DNS (no DNS bypass needed). Root-to-user launch uses `systemd-run --user --machine=lowcache@.host`; tested only as the user, not from the real dispatcher (no sudo in session).
+* **nixos-needsreboot:** activation snippet in `boot.nix` compares kernel, kernel-modules, and initrd against /run/booted-system.
+* **devcoredump:** `nixos/modules/devcoredump.nix` maps udev to a `devcoredump-capture@` unit that dumps to persisted `/var/lib/devcoredump`.
+* **Freshener channel:** `.github/workflows/freshener.yml` + `.github/freshener.sh` report to a tracking issue, not PRs, because repo Actions has can_approve_pull_request_reviews false (Actions cannot create PRs). iphone-control is auto-bumped via nix-update onto a `freshen/*` branch.
+* **Rejected:** noughty broadcast-and-gate (single host); HM sops lock wrapper (volnix has no HM sops); activation-exit lint (no offenders); fence and agent-guard (user declined).
+* **Attribution:** adapted files carry an attribution line with the Blue Oak licence link.

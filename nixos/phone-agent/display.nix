@@ -48,6 +48,10 @@ in
       default = [
         "--new-display=1920x1080/240"
         "--stay-awake"
+        # Physical HID devices, not injected SDK events: games see a real keyboard and a
+        # captured, relative mouse. LAlt or Super, tapped alone, releases/recaptures it.
+        "--keyboard=uhid"
+        "--mouse=uhid"
       ];
       description = ''
         Extra scrcpy arguments. The default virtual display gets Samsung DeX; to hand it to

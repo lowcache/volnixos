@@ -26,19 +26,19 @@ adds a CachyOS low-latency kernel, UEFI Secure Boot (Lanzaboote), `sops-nix` sec
 
 ## 📖 Documentation
 
-**Full documentation lives at → [volnixos WIKI](https://wiki.infernalcode.com/)**
-**Field Notes, Failures, and the [Volatile Testimony](https://infernalcode.com) in its entirety**
+**Full documentation lives at → [volnixos WIKI](https://wiki.volatilecache.tech/)**
+**Field Notes, Failures, and the [Volatile Testimony](https://volatilecache.tech) in its entirety**
 
 
 | Topic | |
 | :--- | :--- |
-| [Architecture](https://wiki.infernalcode.com/architecture/) | Boot, impermanence, kernel, secrets |
-| [Networking](https://wiki.infernalcode.com/networking/) | Tor `net-gate` & Tailscale MicroVMs |
-| [Desktop](https://wiki.infernalcode.com/desktop/) | niri, Noctalia, theming engine |
-| [Reference](https://wiki.infernalcode.com/reference/flake/) | Flake, Home Manager modules, dotfiles |
-| [Tooling](https://wiki.infernalcode.com/tooling/makefile/) | Makefile, Fish, agent toolchain |
-| [Binary cache & CI](https://wiki.infernalcode.com/tooling/ci-cache/) | The `volnixos` cachix cache and the build that fills it |
-| [nix-on-droid](https://wiki.infernalcode.com/nix-on-droid/) | Phone Tier and the nix-on-droid derivation |
+| [Architecture](https://wiki.volatilecache.tech/architecture/) | Boot, impermanence, kernel, secrets |
+| [Networking](https://wiki.volatilecache.tech/networking/) | Tor `net-gate` & Tailscale MicroVMs |
+| [Desktop](https://wiki.volatilecache.tech/desktop/) | niri, Noctalia, theming engine |
+| [Reference](https://wiki.volatilecache.tech/reference/flake/) | Flake, Home Manager modules, dotfiles |
+| [Tooling](https://wiki.volatilecache.tech/tooling/makefile/) | Makefile, Fish, agent toolchain |
+| [Binary cache & CI](https://wiki.volatilecache.tech/tooling/ci-cache/) | The `volnixos` cachix cache and the build that fills it |
+| [nix-on-droid](https://wiki.volatilecache.tech/nix-on-droid/) | Phone Tier and the nix-on-droid derivation |
 
 ## Quick start
 
@@ -78,7 +78,7 @@ under a new URL and rotated key after the 2026-10 server compromise (xddxdd/nix-
 The flake follows the `release` branch, which only advances once that cache has the kernel. CI asserts it is a cache hit before building, because a source build of it
 does not fit in a GitHub Actions job. Details, including the `NIX_CONFIG` ordering trap that made the substituters
 silently disappear, are in
-[Binary Cache & CI](https://wiki.infernalcode.com/tooling/ci-cache/).
+[Binary Cache & CI](https://wiki.volatilecache.tech/tooling/ci-cache/).
 
 > [!TIP]
 > Push before you switch. `make comm && make push` → `gh run watch` → `make switch`. Switching first

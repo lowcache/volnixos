@@ -70,6 +70,7 @@ in
             ".gnupg"
             ".claude"
             ".codex"
+            ".context-mode"
             ".gemini"
             ".nix-config"
             ".vscode-oss"
