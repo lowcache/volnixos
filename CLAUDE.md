@@ -91,6 +91,8 @@ Do not introduce persistent processes that continuously poll or hold `/dev/nvidi
 * `processor.max_cstate=1` is a Ryzen hybrid-GPU stability workaround (C1 is the deepest idle state). It costs battery; only drop it with a stability test.
 * `vm.watermark_scale_factor=125` (kswapd reclaims ahead of zram pressure) and `sysctl.vm.mem_profiling=never` (CachyOS enables allocation profiling by default).
 * kdump is on (`boot.crashDump`, 512M): a panic boots a rescue shell to save `/proc/vmcore`. It needs kexec, so never set `kernel.kexec_load_disabled=1`; the module also adds `nmi_watchdog=panic` and `softlockup_panic=1`.
+* Driver crash dumps (`nixos/modules/devcoredump.nix`): udev starts `devcoredump-capture@devcdN` to save each devcoredump (amdgpu hangs etc.) plus the boot journal to `/var/lib/devcoredump` (persisted, root-only) before the kernel's 5-minute expiry. kdump covers panics only.
+* `nixos-needsreboot [system]` (`boot.nix`) compares kernel, kernel-modules and initrd with `/run/booted-system`; an activation snippet prints the verdict on every switch/test when they changed.
 * Hardening: `/`, `/nix` and `/boot` mount `nosuid,nodev` (`/boot` also `noexec`, asserted in `boot.nix`); `su` requires wheel; esp4/esp6/rxrpc/rds/rds_tcp cannot load (`extraModprobeConfig`).
 
 ## Rebuild Safety
@@ -121,6 +123,7 @@ Terminal banner, tracked from the `rewrite/go-cockpit` branch while it is overha
 * Prompt data comes from tweakcc's own source (`data/prompts/prompts-<cc version>.json`), so a `claude-code` bump that tweakcc doesn't cover yet fails the build: bump `pkgs/tweakcc` (`src` + `pnpmDeps` hashes) alongside it. A version tweakcc's data doesn't reach can instead be vendored beside the manifest (`pkgs/claude-code-tweaked/prompts-<ver>.json`).
 * claude-code is pinned in `pkgs/claude-code-tweaked/` by a vendored manifest (`manifest-<ver>.zst.json`), currently 2.1.317.
 * `pkgs/tweakcc` tracks main (`0d87972ac`) past v4.4.0: v4.4.0 `--apply` OOMs the host (~11 GB) on claude-code ≥ 2.1.310 native binaries. Re-pin to the next release. Before a tweakcc bump, repro `--apply` under a memory cap (`systemd-run --user -p MemoryMax=…`), not in the daemon.
+* Upstream moves for every `pkgs/` pin (tweakcc, claude-code, nodecode, iphone-control) land in the "Freshener: upstream updates" issue (`.github/workflows/freshener.yml`, Tue/Thu; logic in `.github/freshener.sh`, runnable locally). Only iphone-control is bumped automatically (nix-update, built, pushed to `freshen/iphone-control-<ver>`); Actions cannot open PRs in this repo.
 * `droid/` still uses plain `claude-code`.
 
 ## Phone agent
@@ -167,6 +170,10 @@ Agent access to Thunderbird mail through nixpkgs `thunderbird-cli` 1.1.0. The ch
 * `home/thunderbird-bridge.nix`: `tb-bridge.service`, bound to `graphical-session.target`.
 * Auth is required: the sops `tb_auth_token` is read by the bridge, by `mcp-gateway-start`, and by the `tb` wrapper (`envSecrets`). Never run the bridge without it; the anon uid can reach loopback.
 * MCP: `thunderbird` backend in `gateway.yaml`. The `thunderbird-cli` skill drives its `email_*` tools.
+
+## Captive portals
+
+`nixos/modules/captive-portal.nix`. NetworkManager's connectivity check is on (nmcheck.gnome.org); a dispatcher hook notifies and opens `http://neverssl.com` in the user session when connectivity turns `PORTAL` while the primary connection is Wi-Fi. Cabled to the Panhandler the primary is enp3s0 and the Pi handles portals, so the hook stays quiet. resolved runs without DoT, so portal DNS needs no bypass. The check adds +20000 route metric to devices without full connectivity.
 
 ## Monitoring (Netdata)
 

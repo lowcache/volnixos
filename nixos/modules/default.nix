@@ -8,7 +8,9 @@
     ./audio.nix
     ./backup.nix
     ./boot.nix
+    ./captive-portal.nix
     ./containers.nix
+    ./devcoredump.nix
     ./desktop.nix
     ./monitoring.nix
     ./networking.nix
