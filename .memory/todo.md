@@ -1,7 +1,7 @@
 ---
 type: todo
 project: Vol NixOS
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: active
 ---
 
@@ -604,3 +604,13 @@ Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl
 
 - [ ] tweakcc v4.5.0 is released: re-pin trigger for the `pkgs/tweakcc` main pin 0d87972ac (decisions.md #51). Before re-pinning, verify apply memory peak stays capped and claude-code-tweaked still builds on the target version.
 - [ ] Behind upstream: iphone-control 0.2.7 to 0.5.1 (freshener branch candidate); claude-code 2.1.317 to 2.1.346 (prompt-data coverage must match or the build fails loudly, decisions.md #51); nodecode main c6418bc to 9daaa24.
+### Travel Bubble — watchAp Fix Commit and Verify (2026-12-13)
+
+- [ ] Commit the uncommitted `vol-bubble.service` change: `watchAp` loop as ExecStart (exit 1 when the profile is no longer `activated`, so Restart=on-failure fires) plus `ExecCondition` on enp3s0 carrier.
+- [ ] `make switch`, then confirm the AP survives a NetworkManager restart while the cable is in (the 2026-12-12 switch restarted NM and dropped the AP).
+- [ ] Confirm the AP does not rise without the cable (ExecCondition).
+### volinit main Switch and Branch Cleanup (2026-12-13)
+
+- [ ] Commit volinit input change (`flake.nix`/`flake.lock` ea38387) and `home/common/fish.nix` wrapper
+- [ ] `make switch`; verify `volinit` panel runs and endpoint cd/handoff works from fish
+- [ ] After switch, delete `origin/rewrite/go-cockpit` (no remaining references)

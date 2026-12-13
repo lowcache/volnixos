@@ -68,9 +68,9 @@
       url = "github:lowcache/2nd-brain";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Terminal welcome banner; home/common/fish.nix runs it when on PATH.
+    # Terminal admin panel; home/common/fish.nix sources its wrapper and runs it.
     volinit = {
-      url = "github:lowcache/volinit/rewrite/go-cockpit";
+      url = "github:lowcache/volinit";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Package set for the phone. Deliberately NOT our nixpkgs.
@@ -129,7 +129,7 @@
         specialArgs = { inherit inputs username; };
         modules = [
           { nixpkgs.hostPlatform = "x86_64-linux"; }
-          # Reported by `nixos-version --configuration-revision` (volinit's ticker reads it).
+          # Reported by `nixos-version --configuration-revision`.
           { system.configurationRevision = self.rev or self.dirtyRev or "unknown"; }
           {
             nixpkgs.overlays = [

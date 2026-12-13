@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: active
 ---
 
@@ -368,3 +368,10 @@ Host `vm-netgate` → `192.168.100.1`; guest → `192.168.100.2`. Tor `9040`/DNS
 - `services.scx-loader.enable` is set with no `default_sched`.
 - Manual trial: `scxctl start -s scx_lavd -m auto`; back out with `scxctl stop`.
 - An earlier sched_ext attempt clashed with NVIDIA. Driver and scx are both newer now; retry approved 2026-12-11. `config.default_sched` is set once stable.
+## 36. volinit Admin Panel — Input Tracks main (2026-12-13, Uncommitted, Not Activated)
+
+- `inputs.volinit.url` = `github:lowcache/volinit` (main), locked ea38387 (was 3b4c71e on `rewrite/go-cockpit`).
+- volinit is the Rust terminal admin panel (v0.4.0). The Go banner is gone.
+- `home/common/fish.nix`: `volinit init fish | source` precedes `volinit`. The wrapper function lets a panel endpoint cd the shell and run its command via a NUL-separated handoff file.
+- Changes reach volnix only via `nix flake update volinit` (decisions.md #49).
+- Uncommitted; not activated.

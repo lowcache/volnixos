@@ -1,7 +1,7 @@
 ---
 type: decisions
 project: Vol NixOS
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: active
 ---
 
@@ -719,3 +719,9 @@ This file catalogs the active, canonical design decisions and system configurati
 * **Freshener channel:** `.github/workflows/freshener.yml` + `.github/freshener.sh` report to a tracking issue, not PRs, because repo Actions has can_approve_pull_request_reviews false (Actions cannot create PRs). iphone-control is auto-bumped via nix-update onto a `freshen/*` branch.
 * **Rejected:** noughty broadcast-and-gate (single host); HM sops lock wrapper (volnix has no HM sops); activation-exit lint (no offenders); fence and agent-guard (user declined).
 * **Attribution:** adapted files carry an attribution line with the Blue Oak licence link.
+## 76. volinit Input Follows main — Rust Admin Panel (2026-12-13)
+
+* **Decision:** `inputs.volinit.url` points at `github:lowcache/volinit` (main), not the `rewrite/go-cockpit` branch named in the #49 amendment. `home/common/fish.nix` sources `volinit init fish` ahead of `volinit`.
+* **Why:** volinit is now the Rust terminal admin panel (v0.4.0). The Go rewrite branch is superseded. The wrapper function must exist so a panel endpoint can cd the shell and run a command via the NUL-separated handoff file.
+* **Rules out:** pinning the input to `rewrite/go-cockpit`.
+* **Unchanged:** volinit updates reach volnix only through `nix flake update volinit` (#49 re-integration guard still applies).

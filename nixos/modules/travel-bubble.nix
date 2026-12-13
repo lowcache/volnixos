@@ -14,6 +14,15 @@ let
   profile = "vol-bubble";
   nmcli = "${config.networking.networkmanager.package}/bin/nmcli";
   systemctl = "${config.systemd.package}/bin/systemctl";
+  # Lives while the AP profile is active. An NM restart (e.g. a switch that changes its config) drops
+  # the AP and wlp4s0 autojoins a saved network; failing here lets Restart= put the AP back.
+  watchAp = pkgs.writeShellScript "vol-bubble-watch" ''
+    while [ "$(${nmcli} -t -g GENERAL.STATE connection show ${profile})" = activated ]; do
+      ${pkgs.coreutils}/bin/sleep 15
+    done
+    echo "${profile} no longer active; restarting" >&2
+    exit 1
+  '';
   # Network address of cfg.address (x.y.z.1/24 → x.y.z.0/24).
   subnet =
     let
@@ -113,12 +122,14 @@ in
           Type = "simple";
           Restart = "on-failure";
           RestartSec = 5;
+          # Restarts can outlive the cable (pulled while NM was down, so no dispatcher "down"): skip then.
+          ExecCondition = "${pkgs.gnugrep}/bin/grep -qx 1 /sys/class/net/${cfg.uplinkInterface}/carrier";
           ExecStartPre = [
             # User hint: survives cfg80211's restore-to-WORLD when the STA link drops.
             "${pkgs.iw}/bin/iw reg set ${cfg.country}"
             "${nmcli} --wait 45 connection up ${profile}"
           ];
-          ExecStart = "${config.systemd.package}/bin/systemd-inhibit --what=handle-lid-switch:sleep:idle --who=vol-bubble --why='Travel bubble AP is serving devices' ${pkgs.coreutils}/bin/sleep infinity";
+          ExecStart = "${config.systemd.package}/bin/systemd-inhibit --what=handle-lid-switch:sleep:idle --who=vol-bubble --why='Travel bubble AP is serving devices' ${watchAp}";
           ExecStopPost = "-${nmcli} connection down ${profile}";
         };
       };

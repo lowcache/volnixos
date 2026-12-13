@@ -625,16 +625,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1791583368,
-        "narHash": "sha256-9MFkdawBldM+r6upF6vuTVYjUCVgRzEu/Ie0vew0KvI=",
+        "lastModified": 1797158017,
+        "narHash": "sha256-4N+P2GPyEQtLxwzM0+2IK6XlTnJIkHuyr+9wESdspMs=",
         "owner": "lowcache",
         "repo": "volinit",
-        "rev": "3b4c71ee6d007c3c9480d89d8cd6d9d626aa4b2d",
+        "rev": "ea3838734b00789394f7fb4376bfc6fe4b844c2f",
         "type": "github"
       },
       "original": {
         "owner": "lowcache",
-        "ref": "rewrite/go-cockpit",
         "repo": "volinit",
         "type": "github"
       }

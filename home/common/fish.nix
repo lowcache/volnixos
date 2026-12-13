@@ -41,6 +41,8 @@
           end
 
           if command -v volinit > /dev/null
+              # The wrapper lets a panel endpoint cd this shell and run its command here.
+              volinit init fish | source
               volinit
           else if command -v fastfetch > /dev/null
               fastfetch

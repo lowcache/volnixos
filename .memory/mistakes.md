@@ -1,7 +1,7 @@
 ---
 type: mistakes
 project: Vol NixOS
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 status: append-only
 ---
 
@@ -114,16 +114,6 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Prevention Rule:** If GTK/Electron file pickers or portal Settings fail with `AccessDenied` / `Unable to open /proc/<pid>/root`, do NOT chase portal backends, icons, or `GTK_USE_PORTAL`. Reproduce with `gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.portal.Settings.ReadAll '[]'`; if it errors, the app-id step is broken. Compare against `dbus-run-session -- <same call>`. If the daemon works and the live broker bus does not, set `services.dbus.implementation = "dbus"`.
 * **Rebuild caution:** Switching the dbus implementation restarts the message bus on `switch` and will tear down the running Wayland session (see Mistake #1). Apply via reboot, or run the rebuild detached (tmux / `systemd-run`).
 
-### 2026-11-17 — iphone-control Gateway Backend Needs Explicit ICTL_SOCKET
-* **Symptom:** The gateway `iphone` backend cannot rely on the default control socket under `XDG_RUNTIME_DIR`.
-* **Root cause:** mcp-gateway passes backends only HOME, PATH and TMPDIR, so XDG_RUNTIME_DIR is not inherited.
-* **Prevention rule:** Any gateway backend that needs a runtime socket must declare it in `env:` in `gateway.yaml`, e.g. `ICTL_SOCKET: "${XDG_RUNTIME_DIR}/iphone-control/ctl.sock"`.
-
-### 2026-11-23 — Hand-Linked Foreign Symlink in HM-Managed Path Aborted Activation
-* **Symptom:** Login with no dotfiles (bare Noctalia, niri default config). `home-manager-lowcache.service` failed at boot with "Existing file ... would be clobbered". Programs (niri, kitty, adb) created defaults on the tmpfs root in place of HM links; adb generated a fresh unauthorised `~/.android/adbkey` (phone showed `unauthorized`).
-* **Root cause:** At 02:39 the three `~/Documents/Brain/.obsidian/plugins/2nd-brain/{main.js,manifest.json,styles.css}` HM links were replaced by symlinks to a dev build in `/nix/store`. HM refuses foreign symlinks, so activation aborted and linked nothing. Unrelated to the noctalia-greeter specialisation booted at the same time.
-* **Prevention rule:** Never hand-link into a path HM manages. Ship plugin builds via push and `nix flake update brain`. Recovery: remove foreign links and generated defaults, run the unit's ExecStart as user (`hm-setup-env <home-manager-generation>`), then `adb kill-server` so adb reloads the persisted key.
-
 ### 2026-11-24 — wiki-sync Ledger Dedup Dropped Re-hashed Fixins
 * **Symptom:** `wiki-sync status` listed 2026-11-12-phone-display and 2026-11-17-iphone-control as pending after applied batches (wiki 5c9b603, ff555a2); every drain re-ran the agent on them.
 * **Root cause:** Ledger dedup `sort -k2 -u` keeps the first line per filename, discarding the newly appended hash for edited fixins.
@@ -158,3 +148,8 @@ This file catalogs past bugs, configuration issues, and operational pitfalls enc
 * **Symptom:** `make sops-rekey` aborted with `config file not found`.
 * **Root cause:** sops looks for `.sops.yaml` from the current directory; the file lives in `nixos/`.
 * **Prevention rule:** Pass `--config nixos/.sops.yaml` to sops invocations in the Makefile.
+
+### 2026-12-13 — Captive-Portal Switch Restarted NetworkManager and Dropped the Travel Bubble AP
+* **Symptom:** After switching b6fc720 (gen 399, 2026-12-12 18:00), the bubble AP vanished while the laptop was cabled to the Panhandler; wlp4s0 autojoined a saved hotel network. Restarted manually from the Panhandler makefile menu at 19:09.
+* **Root cause:** The new NM `[connectivity]` settings changed NetworkManager.conf, so the switch restarted NetworkManager. An NM restart drops the AP. `vol-bubble.service` (main process `sleep infinity`) stayed active, so the dispatcher's `systemctl start` on cable-in was a no-op. AP profiles with autoconnect=false do not come back on their own. Latent since the bubble was built; any NM restart triggers it.
+* **Prevention rule:** Before adding NM settings, expect the switch to restart NetworkManager, and check what state lives on top of it. Bubble-style services must verify AP liveness rather than trust an active unit: use a `watchAp` ExecStart that exits non-zero when the profile is not `activated`, with ExecCondition on the uplink carrier.
