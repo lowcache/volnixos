@@ -1,7 +1,7 @@
 ---
 type: todo
 project: Vol NixOS
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 status: active
 ---
 
@@ -609,6 +609,8 @@ Built 2026-11-24 (Phase 0): closure `/nix/store/bmy88iy90zh4m9vydwpdgg13ydmz2icl
 - [ ] Commit the uncommitted `vol-bubble.service` change: `watchAp` loop as ExecStart (exit 1 when the profile is no longer `activated`, so Restart=on-failure fires) plus `ExecCondition` on enp3s0 carrier.
 - [ ] `make switch`, then confirm the AP survives a NetworkManager restart while the cable is in (the 2026-12-12 switch restarted NM and dropped the AP).
 - [ ] Confirm the AP does not rise without the cable (ExecCondition).
+- [ ] Regression check (user report, 2026-12-13 session): the bubble may no longer yield to the Panhandler when it is connected over ethernet; the bubble should start only when the Panhandler is not connected over ethernet. Unconfirmed; diagnose the autoswitch behavior before or alongside the commit.
+
 ### volinit main Switch and Branch Cleanup (2026-12-13)
 
 - [ ] Commit volinit input change (`flake.nix`/`flake.lock` ea38387) and `home/common/fish.nix` wrapper
