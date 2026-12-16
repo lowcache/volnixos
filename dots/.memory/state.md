@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS — Dots
-last_updated: 2026-11-03
+last_updated: 2026-12-15
 status: active
 ---
 
@@ -142,3 +142,12 @@ Dots inbox notes now swept and attributed independently from root `.memory/`.
   `DOTS_SPLIT_BRANCH=dots-history`.
 * `git subtree` confirmed available (2026-06-09).
 * Standalone `dotfiles` remote: **not yet configured**.
+## Tab Bar Sidebar Mode (`dots/kitty/tab_bar.py`)
+
+* kitty 0.50. `tab_bar_edge left|right` selects the sidebar. `tab_title_max_length 10` sets sidebar width. `tab_title_max_lines 4` sets each tab to 4 rows.
+* Top/bottom edges keep the pill path; battery, date, and clock render only there. The vertical path draws binder-style index tabs; the active tab protrudes one cell; outer corners are bevelled with ◢/◥ (kitty renders these natively).
+* Vertical foot is a bevelled system card: host, load (yellow > nproc/2, red > nproc), mem %, k10temp Tctl, uptime, profile generation, anon-mode (`/run/anon-mode/ready` = vol.anon-mode.readyStamp → green "anon", else "sealed"), and "reboot" only when booted-system kernel/modules/initrd differ from current-system. Stats cached 2 s; redraw timer 3 s.
+* Tab text: line 1 is the program label with index; line 2 (dimmed) is the folder basename (`active_wd`, `~` for home). The program label is the OLDEST foreground process (`child.get_pid_for_cwd(oldest=True)`); interpreters (node/python/bash/…) show the script name; `.x-wrapped` Nix wrapper names are unwrapped. A hand-set `Tab.name` replaces the program line. `tab_title_template` is unused by the custom drawer.
+* Battery is `BAT1` on this laptop; the old `BAT0` hard-code never showed it. Nerd Font PUA glyphs must be written as `\uXXXX` escapes; old NF v2 glyphs f5ec, f583, f578, fcdd are absent from Symbols Nerd Font and were replaced. kitty draws PUA glyphs 2 cells wide over the trailing space.
+* Gotchas: in vertical mode kitty calls `draw_tab` with `is_last=True` for every tab; use `extra_data.next_tab` / `for_layout` for position logic. kitty clears the sidebar with the cursor's leftover bg, so `draw_tab` must leave `cursor.bg` on the rail color.
+* Noctalia's generated `themes/noctalia.conf` sets `inactive_tab_background` ≈ `background` (contrast 1.06). `tab_bar.py` derives a lighter shade when contrast < 1.35.

@@ -1,7 +1,7 @@
 ---
 type: mistakes
 project: Vol NixOS — Dots
-last_updated: 2026-06-18
+last_updated: 2026-12-15
 status: active
 ---
 
@@ -68,3 +68,23 @@ prevention rule. Move resolved/obsolete entries to
   (full). Portrait quake must use a real vertical edge (`edge=left`/`right`), not a
   margin-narrowed horizontal strip — vertical panels get full height automatically and
   size width correctly via `columns`.
+
+### 2026-12-15 — Hard-coded BAT0 battery path never showed battery on laptop
+* **Symptom:** tab bar status block showed no battery segment on this laptop.
+* **Cause:** the battery device is `BAT1`; the code hard-coded `BAT0`.
+* **Prevention rule:** do not hard-code power-supply names; detect the battery under `/sys/class/power_supply/` (e.g., glob `BAT*`).
+
+### 2026-12-15 — Nerd Font v2 glyphs absent from Symbols Nerd Font
+* **Symptom:** tab bar battery/status icons rendered blank or as missing-glyph boxes.
+* **Cause:** codepoints f5ec, f583, f578, fcdd (NF v2) do not exist in Symbols Nerd Font.
+* **Prevention rule:** verify each icon codepoint exists in the installed font before use; replace v2-only codepoints with ones present in Symbols Nerd Font.
+
+### 2026-12-15 — Tab program label showed "node" or blank folder from newest foreground process
+* Symptom: sidebar tab labelled "node" (Claude Code MCP servers) or folder line blank (lingering `wl-copy` with cwd `/`).
+* Cause: the label was read from the newest process sharing the foreground group, which picks up helpers.
+* Prevention rule: resolve the tab program via `child.get_pid_for_cwd(oldest=True)`; never use the newest process.
+
+### 2026-12-15 — Literal Nerd Font PUA glyphs lost on file write in tab_bar.py
+* Symptom: tab bar icons missing after editing `tab_bar.py`.
+* Cause: PUA characters typed literally were dropped when the file was written.
+* Prevention rule: write Nerd Font PUA glyphs as `\uXXXX` escapes in source.
