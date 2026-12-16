@@ -1,7 +1,7 @@
 ---
 type: state
 project: Vol NixOS — Dots
-last_updated: 2026-11-03
+last_updated: 2026-12-15
 status: active
 ---
 
@@ -142,3 +142,11 @@ Dots inbox notes now swept and attributed independently from root `.memory/`.
   `DOTS_SPLIT_BRANCH=dots-history`.
 * `git subtree` confirmed available (2026-06-09).
 * Standalone `dotfiles` remote: **not yet configured**.
+## Tab Bar Sidebar Mode (`dots/kitty/tab_bar.py`)
+
+* kitty 0.50. `tab_bar_edge left|right` selects the sidebar. `tab_title_max_length 10` sets sidebar width. `tab_title_max_lines 4` sets each tab to 4 rows.
+* Top/bottom edges keep the pill path. The vertical path draws binder-style index tabs; the active tab protrudes one cell; outer corners are bevelled with ◢/◥ (kitty renders these natively); a status block (battery) sits at the foot.
+* Tab text: line 1 is the program (`TabAccessor.active_exe`) with index; line 2 (dimmed) is the folder basename (`active_wd`, `~` for home). A hand-set `Tab.name` replaces the program line. `tab_title_template` is unused by the custom drawer.
+* Battery is `BAT1` on this laptop; the old `BAT0` hard-code never showed it. Old NF v2 glyphs f5ec, f583, f578, fcdd are absent from Symbols Nerd Font and were replaced.
+* Gotchas: in vertical mode kitty calls `draw_tab` with `is_last=True` for every tab; use `extra_data.next_tab` / `for_layout` for position logic. kitty clears the sidebar with the cursor's leftover bg, so `draw_tab` must leave `cursor.bg` on the rail color.
+* Noctalia's generated `themes/noctalia.conf` sets `inactive_tab_background` ≈ `background` (contrast 1.06). `tab_bar.py` derives a lighter shade when contrast < 1.35.

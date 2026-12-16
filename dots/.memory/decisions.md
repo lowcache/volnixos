@@ -1,7 +1,7 @@
 ---
 type: decisions
 project: Vol NixOS — Dots
-last_updated: 2026-11-03
+last_updated: 2026-12-15
 status: active
 ---
 
@@ -117,3 +117,10 @@ render with zero latency.
 **What it rules out:** Hardcoded color constants in tab_bar; manual editing of tab_bar.py to
 change colors; color drift between themes and tab_bar; tab_bar theming being dependent on
 which color engine is active (palette-based, noctalia, or others).
+## D12 — Vertical sidebar tab bar; contrast fix lives in tab_bar.py
+
+The kitty tab bar supports a vertical sidebar (`tab_bar_edge left|right`) implemented in `dots/kitty/tab_bar.py`. The pill layout is retained for top/bottom edges. Low contrast on Noctalia inactive tabs is fixed in `tab_bar.py` by deriving a lighter shade when contrast < 1.35, not by editing the generated `themes/noctalia.conf`.
+
+**Why:** generated theme files are overwritten on every apply (D3), so edits to them are non-durable.
+
+**What it rules out:** hand-editing `inactive_tab_background` in `noctalia.conf`; a separate tab-bar implementation for the sidebar.
