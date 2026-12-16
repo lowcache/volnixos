@@ -78,3 +78,13 @@ prevention rule. Move resolved/obsolete entries to
 * **Symptom:** tab bar battery/status icons rendered blank or as missing-glyph boxes.
 * **Cause:** codepoints f5ec, f583, f578, fcdd (NF v2) do not exist in Symbols Nerd Font.
 * **Prevention rule:** verify each icon codepoint exists in the installed font before use; replace v2-only codepoints with ones present in Symbols Nerd Font.
+
+### 2026-12-15 — Tab program label showed "node" or blank folder from newest foreground process
+* Symptom: sidebar tab labelled "node" (Claude Code MCP servers) or folder line blank (lingering `wl-copy` with cwd `/`).
+* Cause: the label was read from the newest process sharing the foreground group, which picks up helpers.
+* Prevention rule: resolve the tab program via `child.get_pid_for_cwd(oldest=True)`; never use the newest process.
+
+### 2026-12-15 — Literal Nerd Font PUA glyphs lost on file write in tab_bar.py
+* Symptom: tab bar icons missing after editing `tab_bar.py`.
+* Cause: PUA characters typed literally were dropped when the file was written.
+* Prevention rule: write Nerd Font PUA glyphs as `\uXXXX` escapes in source.
