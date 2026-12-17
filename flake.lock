@@ -625,11 +625,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797158017,
-        "narHash": "sha256-4N+P2GPyEQtLxwzM0+2IK6XlTnJIkHuyr+9wESdspMs=",
+        "lastModified": 1797490420,
+        "narHash": "sha256-vOJJTCAL6/sOVkNc8iDcsCa6ViVASt9pYd6kcEQpu0Y=",
         "owner": "lowcache",
         "repo": "volinit",
-        "rev": "ea3838734b00789394f7fb4376bfc6fe4b844c2f",
+        "rev": "9f6b1320db02bc66e436c8f43c7274517eb55699",
         "type": "github"
       },
       "original": {
