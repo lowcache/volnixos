@@ -13,16 +13,16 @@
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "iphone-control";
-  version = "0.2.7";
+  version = "0.6.2";
 
   src = fetchFromGitHub {
     owner = "derrors";
     repo = "iphone-control";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-VP0XWPyIre5QVzbDumGgeW48WZGQLodDwww1mj2agDM=";
+    hash = "sha256-SWYO+YnmeW/D6gZpjzxmbOwJUQzkBE8JSOjHiT+nYxY=";
   };
 
-  cargoHash = "sha256-WlcKQOEt2zRwku16Cu3FHY87duC/XfrLJc777cIi2+w=";
+  cargoHash = "sha256-YptS4BLhNYM08keJ4pTyb8lSuAJXU05wfYBHZbLG7M4=";
 
   nativeBuildInputs = [
     pkg-config
